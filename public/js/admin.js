@@ -116,28 +116,107 @@ const AdminModule = {
       const grid = document.getElementById('admin-overview-counters-grid');
       if (grid) {
         grid.innerHTML = counters.map(c => `
-          <div class="card" style="padding: 1.25rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-              <h3 style="font-size: 1.1rem; color: #fff;">${c.name}</h3>
+          <div class="card" style="padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h3 style="font-size: 15px; font-weight: 500; color: var(--text-main);">${c.name}</h3>
               <span class="badge ${c.currentTicket ? 'badge-calling' : 'badge-completed'}">
-                ${c.currentTicket ? 'Melayani' : 'Siap'}
+                ${c.currentTicket ? '<span class="live-dot"></span><span>Melayani</span>' : 'Siap'}
               </span>
             </div>
-            <div style="background: rgba(0,0,0,0.3); border-radius: var(--radius-md); padding: 0.75rem; text-align: center; margin: 0.75rem 0;">
-              <span style="font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase;">Nomor Aktif</span>
-              <div class="font-mono" style="font-size: 1.8rem; font-weight: 800; color: ${c.currentTicket ? '#34d399' : '#9ca3af'};">
-                ${c.currentTicket ? c.currentTicket.ticketCode : '-'}
+            <div style="background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; text-align: center; margin-bottom: 12px;">
+              <span style="font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px;">Nomor aktif</span>
+              <div class="font-mono" style="font-size: 24px; font-weight: 500; color: ${c.currentTicket ? 'var(--emerald)' : 'var(--text-dim)'};">
+                ${c.currentTicket ? c.currentTicket.ticketCode : '---'}
               </div>
             </div>
-            <div style="font-size: 0.78rem; color: var(--text-muted); display: flex; justify-content: space-between;">
-              <span>Petugas:</span>
-              <strong style="color: #cbd5e1;">${c.staffName}</strong>
+            <div style="font-size: 12px; color: var(--text-dim); display: flex; justify-content: space-between;">
+              <span>Petugas</span>
+              <span style="color: var(--text-muted);">${c.staffName}</span>
             </div>
           </div>
         `).join('');
       }
     } catch (e) {
       console.error("Overview error:", e);
+    }
+    this.loadSmartRouting();
+  },
+
+  async loadSmartRouting() {
+    const listEl = document.getElementById('admin-ai-routing-list');
+    const toggleEl = document.getElementById('toggle-auto-routing');
+    if (!listEl) return;
+
+    try {
+      const res = await fetch('/api/ai/routing', { cache: 'no-store' });
+      const data = await res.json();
+      if (toggleEl) toggleEl.checked = Boolean(data.autoSmartRouting);
+
+      const recs = data.recommendations || [];
+      if (recs.length === 0) {
+        listEl.innerHTML = `<div style="background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 16px; font-size: 13px; color: var(--text-muted);">Beban antrean antar loket saat ini seimbang. Belum ada penyesuaian alokasi yang diperlukan.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = recs.map(r => `
+        <div style="background: var(--bg-deepest); border: 1px solid ${r.priority === 'tinggi' ? 'var(--amber-border)' : 'var(--border-color)'}; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 240px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+              <span class="badge ${r.priority === 'tinggi' ? 'badge-waiting' : 'badge-completed'}">${r.priority === 'tinggi' ? 'Prioritas tinggi' : 'Saran'}</span>
+              <strong style="font-size: 14px; font-weight: 500; color: var(--text-main);">${r.title}</strong>
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted);">${r.reason} · <span style="color: var(--emerald);">${r.impact}</span></div>
+          </div>
+          <button type="button" class="btn btn-outline" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="AdminModule.applyRoutingRecommendation('${r.actionType}', '${r.counterId}', '${r.serviceId}')">
+            Terapkan
+          </button>
+        </div>
+      `).join('');
+    } catch (e) {
+      listEl.innerHTML = `<div style="font-size: 13px; color: var(--text-dim);">Gagal memuat rekomendasi routing</div>`;
+    }
+  },
+
+  async applyRoutingRecommendation(actionType, counterId, serviceId) {
+    try {
+      const res = await fetch('/api/ai/routing/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actionType, counterId, serviceId })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menerapkan routing');
+      if (window.app) window.app.showToast(data.message, 'success');
+      await this.loadAll();
+    } catch (e) {
+      alert(`Error: ${e.message}`);
+    }
+  },
+
+  async autoBalanceRouting() {
+    try {
+      const res = await fetch('/api/ai/routing/auto-balance', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyeimbangkan loket');
+      if (window.app) window.app.showToast(data.message, 'info');
+      await this.loadAll();
+    } catch (e) {
+      alert(`Error: ${e.message}`);
+    }
+  },
+
+  async toggleAutoRouting(enabled) {
+    try {
+      const res = await fetch('/api/ai/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoSmartRouting: Boolean(enabled) })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal mengubah auto-routing');
+      if (window.app) window.app.showToast(enabled ? 'Auto-routing diaktifkan' : 'Auto-routing dimatikan', 'info');
+    } catch (e) {
+      alert(`Error: ${e.message}`);
     }
   },
 
@@ -153,30 +232,34 @@ const AdminModule = {
       return;
     }
 
+    const editSvg = window.uiIcon ? window.uiIcon('edit', 14) : 'Edit';
+    const trashSvg = window.uiIcon ? window.uiIcon('trash', 14) : 'Hapus';
+
     tbody.innerHTML = this.services.map(s => `
       <tr>
         <td>
-          <span class="font-mono" style="background: ${s.color || '#2563eb'}; color: #fff; width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800;">
+          <span class="font-mono" style="background: var(--bg-raised); border: 1px solid var(--border-strong); color: ${s.color || 'var(--text-main)'}; width: 32px; height: 32px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; font-weight: 600;">
             ${s.code}
           </span>
         </td>
         <td>
-          <strong style="color: #fff; font-size: 0.95rem;">${s.name}</strong>
-          <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">${s.description || '-'}</p>
+          <div style="color: var(--text-main); font-size: 14px; font-weight: 500;">${s.name}</div>
+          <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">${s.description || '-'}</p>
         </td>
-        <td class="font-mono" style="color: var(--cyan);">${s.avgDuration} Menit</td>
+        <td class="font-mono" style="color: var(--text-muted);">${s.avgDuration} menit</td>
         <td>
           <span class="badge ${s.active !== false ? 'badge-completed' : 'badge-cancelled'}">
             ${s.active !== false ? 'Aktif' : 'Nonaktif'}
           </span>
         </td>
         <td>
-          <div style="display: flex; gap: 0.4rem;">
-            <button class="btn btn-outline" style="padding: 0.35rem 0.65rem; font-size: 0.78rem;" onclick="AdminModule.openEditServiceModal('${s.id}')">
-              ✏️ Edit
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-outline" style="height: 32px; padding: 0 10px; font-size: 12px;" onclick="AdminModule.openEditServiceModal('${s.id}')" title="Edit layanan">
+              ${editSvg}
+              <span>Edit</span>
             </button>
-            <button class="btn btn-outline" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; color: #fb7185; border-color: rgba(244,63,94,0.3);" onclick="AdminModule.deleteService('${s.id}')">
-              🗑️
+            <button class="btn btn-outline" style="height: 32px; width: 32px; padding: 0; color: var(--rose);" onclick="AdminModule.deleteService('${s.id}')" title="Hapus layanan">
+              ${trashSvg}
             </button>
           </div>
         </td>
@@ -222,7 +305,7 @@ const AdminModule = {
     const color = document.getElementById('service-form-color').value;
 
     if (!code || !name) {
-      alert("Kode dan Nama Layanan wajib diisi!");
+      alert("Kode dan nama layanan wajib diisi");
       return;
     }
 
@@ -253,7 +336,7 @@ const AdminModule = {
 
       this.closeServiceModal();
       await this.loadAll();
-      if (window.app) window.app.showToast('Layanan berhasil disimpan!', 'success');
+      if (window.app) window.app.showToast('Layanan disimpan', 'success');
     } catch (e) {
       alert(`Error: ${e.message}`);
     }
@@ -286,29 +369,33 @@ const AdminModule = {
       return;
     }
 
+    const editSvg = window.uiIcon ? window.uiIcon('edit', 14) : 'Edit';
+    const trashSvg = window.uiIcon ? window.uiIcon('trash', 14) : 'Hapus';
+
     tbody.innerHTML = this.counters.map(c => {
       const srvBadges = c.serviceIds.map(sid => {
         const s = this.services.find(x => x.id === sid);
-        return s ? `<span class="badge" style="background: ${s.color}22; color: ${s.color}; border: 1px solid ${s.color}44; font-size: 0.7rem; margin-right: 4px;">${s.code} - ${s.name}</span>` : '';
+        return s ? `<span class="badge" style="background: var(--bg-raised); color: var(--text-muted); border: 1px solid var(--border-color); font-size: 12px; margin-right: 4px;"><span style="width: 6px; height: 6px; border-radius: 50%; background: ${s.color || 'var(--primary)'}; display: inline-block;"></span><span>${s.code} · ${s.name}</span></span>` : '';
       }).join('');
 
       return `
         <tr>
-          <td><strong style="color: #fff; font-size: 1rem;">${c.name}</strong></td>
-          <td>${srvBadges || '<span style="color: var(--text-dim);">Semua Layanan</span>'}</td>
-          <td><span style="color: #cbd5e1; font-size: 0.85rem;">${c.staffName || 'Belum Ditugaskan'}</span></td>
+          <td><span style="color: var(--text-main); font-size: 14px; font-weight: 500;">${c.name}</span></td>
+          <td>${srvBadges || '<span style="color: var(--text-dim);">Semua layanan</span>'}</td>
+          <td><span style="color: var(--text-muted); font-size: 13px;">${c.staffName || 'Belum ditugaskan'}</span></td>
           <td>
             <span class="badge ${c.status === 'active' ? 'badge-completed' : 'badge-cancelled'}">
               ${c.status === 'active' ? 'Buka' : 'Tutup'}
             </span>
           </td>
           <td>
-            <div style="display: flex; gap: 0.4rem;">
-              <button class="btn btn-outline" style="padding: 0.35rem 0.65rem; font-size: 0.78rem;" onclick="AdminModule.openEditCounterModal('${c.id}')">
-                ✏️ Edit
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline" style="height: 32px; padding: 0 10px; font-size: 12px;" onclick="AdminModule.openEditCounterModal('${c.id}')" title="Edit loket">
+                ${editSvg}
+                <span>Edit</span>
               </button>
-              <button class="btn btn-outline" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; color: #fb7185; border-color: rgba(244,63,94,0.3);" onclick="AdminModule.deleteCounter('${c.id}')">
-                🗑️
+              <button class="btn btn-outline" style="height: 32px; width: 32px; padding: 0; color: var(--rose);" onclick="AdminModule.deleteCounter('${c.id}')" title="Hapus loket">
+                ${trashSvg}
               </button>
             </div>
           </td>
@@ -321,7 +408,7 @@ const AdminModule = {
     document.getElementById('counter-modal-title').textContent = 'Tambah Loket Baru';
     document.getElementById('counter-form-id').value = '';
     document.getElementById('counter-form-name').value = `Loket ${this.counters.length + 1}`;
-    
+
     this.populateCounterServiceCheckboxes([]);
     this.populateCounterStaffSelect(null);
     document.getElementById('counter-modal').classList.add('active');
@@ -378,7 +465,7 @@ const AdminModule = {
     const checked = Array.from(document.querySelectorAll('input[name="counter-service-item"]:checked')).map(el => el.value);
 
     if (!name) {
-      alert("Nama Loket wajib diisi!");
+      alert("Nama loket wajib diisi");
       return;
     }
 
@@ -409,7 +496,7 @@ const AdminModule = {
 
       this.closeCounterModal();
       await this.loadAll();
-      if (window.app) window.app.showToast('Loket berhasil disimpan!', 'success');
+      if (window.app) window.app.showToast('Loket disimpan', 'success');
     } catch (e) {
       alert(`Error: ${e.message}`);
     }
@@ -437,33 +524,37 @@ const AdminModule = {
     const tbody = document.getElementById('admin-users-tbody');
     if (!tbody) return;
 
+    const editSvg = window.uiIcon ? window.uiIcon('edit', 14) : 'Edit';
+    const trashSvg = window.uiIcon ? window.uiIcon('trash', 14) : 'Hapus';
+
     tbody.innerHTML = this.users.map(u => {
       const counter = this.counters.find(c => c.id === u.assignedCounterId);
       return `
         <tr>
           <td>
-            <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <div style="display: flex; align-items: center; gap: 10px;">
               <span class="user-avatar" style="width: 32px; height: 32px;">${u.name.charAt(0)}</span>
               <div>
-                <strong style="color: #fff; font-size: 0.95rem;">${u.name}</strong>
-                <span style="font-size: 0.75rem; color: var(--text-dim); display: block;">@${u.username}</span>
+                <div style="color: var(--text-main); font-size: 14px; font-weight: 500;">${u.name}</div>
+                <span style="font-size: 12px; color: var(--text-dim); display: block;">@${u.username}${u.email ? ` · ${u.email}` : ''}</span>
               </div>
             </div>
           </td>
           <td>
             <span class="user-role-badge ${u.role === 'admin' ? 'role-admin' : 'role-staff'}">
-              ${u.role}
+              ${u.role === 'admin' ? 'Admin' : 'Staff'}
             </span>
           </td>
-          <td><span style="font-size: 0.85rem; color: #cbd5e1;">${counter ? counter.name : '-'}</span></td>
+          <td><span style="font-size: 13px; color: var(--text-muted);">${counter ? counter.name : '-'}</span></td>
           <td>
-            <div style="display: flex; gap: 0.4rem;">
-              <button class="btn btn-outline" style="padding: 0.35rem 0.65rem; font-size: 0.78rem;" onclick="AdminModule.openEditUserModal('${u.id}')">
-                ✏️ Edit
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline" style="height: 32px; padding: 0 10px; font-size: 12px;" onclick="AdminModule.openEditUserModal('${u.id}')" title="Edit akun">
+                ${editSvg}
+                <span>Edit</span>
               </button>
               ${u.username !== 'admin' ? `
-                <button class="btn btn-outline" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; color: #fb7185; border-color: rgba(244,63,94,0.3);" onclick="AdminModule.deleteUser('${u.id}')">
-                  🗑️
+                <button class="btn btn-outline" style="height: 32px; width: 32px; padding: 0; color: var(--rose);" onclick="AdminModule.deleteUser('${u.id}')" title="Hapus akun">
+                  ${trashSvg}
                 </button>
               ` : ''}
             </div>
@@ -477,10 +568,12 @@ const AdminModule = {
     document.getElementById('user-modal-title').textContent = 'Tambah Petugas Baru';
     document.getElementById('user-form-id').value = '';
     document.getElementById('user-form-name').value = '';
+    const emailEl = document.getElementById('user-form-email');
+    if (emailEl) emailEl.value = '';
     document.getElementById('user-form-username').value = '';
     document.getElementById('user-form-password').value = 'petugas123';
     document.getElementById('user-form-role').value = 'staff';
-    
+
     this.populateUserCounterSelect(null);
     document.getElementById('user-modal').classList.add('active');
   },
@@ -492,6 +585,8 @@ const AdminModule = {
     document.getElementById('user-modal-title').textContent = 'Edit Akun Pengguna';
     document.getElementById('user-form-id').value = u.id;
     document.getElementById('user-form-name').value = u.name;
+    const emailEl = document.getElementById('user-form-email');
+    if (emailEl) emailEl.value = u.email || '';
     document.getElementById('user-form-username').value = u.username;
     document.getElementById('user-form-password').value = ''; // leave blank to keep
     document.getElementById('user-form-role').value = u.role;
@@ -519,17 +614,18 @@ const AdminModule = {
   async saveUser() {
     const id = document.getElementById('user-form-id').value;
     const name = document.getElementById('user-form-name').value.trim();
+    const email = document.getElementById('user-form-email')?.value.trim() || '';
     const username = document.getElementById('user-form-username').value.trim();
     const password = document.getElementById('user-form-password').value;
     const role = document.getElementById('user-form-role').value;
     const assignedCounterId = document.getElementById('user-form-counter').value || null;
 
     if (!name || !username) {
-      alert("Nama dan Username wajib diisi!");
+      alert("Nama dan username wajib diisi");
       return;
     }
 
-    const payload = { name, username, role, assignedCounterId };
+    const payload = { name, email, username, role, assignedCounterId };
     if (password) payload.password = password;
 
     try {
@@ -551,7 +647,7 @@ const AdminModule = {
 
       this.closeUserModal();
       await this.loadAll();
-      if (window.app) window.app.showToast('Akun berhasil disimpan!', 'success');
+      if (window.app) window.app.showToast('Akun disimpan', 'success');
     } catch (e) {
       alert(`Error: ${e.message}`);
     }
@@ -614,6 +710,60 @@ const AdminModule = {
     } catch (e) {
       console.error("Load reports error:", e);
     }
+
+    this.loadAiInsights(startDate, endDate);
+  },
+
+  async loadAiInsights(startDate = '', endDate = '') {
+    const listEl = document.getElementById('ai-insights-list');
+    const scoreEl = document.getElementById('ai-score-val');
+    const slaEl = document.getElementById('ai-sla-val');
+    const peakEl = document.getElementById('ai-peak-val');
+    const narrEl = document.getElementById('ai-insights-narrative');
+    if (!listEl) return;
+
+    const params = [];
+    if (startDate) params.push(`startDate=${startDate}`);
+    if (endDate) params.push(`endDate=${endDate}`);
+    params.push('includeNarrative=1');
+
+    try {
+      const res = await fetch(`/api/ai/insights?${params.join('&')}`, { cache: 'no-store' });
+      const data = await res.json();
+      const m = data.metrics || {};
+
+      if (scoreEl) scoreEl.textContent = m.healthScore ?? '-';
+      if (slaEl) slaEl.textContent = m.slaCompliancePct !== undefined ? `${m.slaCompliancePct}%` : '-';
+      if (peakEl) peakEl.textContent = m.peakHour ? `${m.peakHour.hour} (${m.peakHour.count})` : '-';
+
+      if (narrEl) {
+        if (data.executiveSummary) {
+          narrEl.textContent = data.executiveSummary;
+          narrEl.style.display = 'block';
+        } else {
+          narrEl.style.display = 'none';
+        }
+      }
+
+      const insights = data.insights || [];
+      if (insights.length === 0) {
+        listEl.innerHTML = `<div style="grid-column: 1/-1; font-size: 13px; color: var(--text-dim);">Belum cukup data transaksi untuk analisis pola</div>`;
+        return;
+      }
+
+      listEl.innerHTML = insights.map(ins => `
+        <div style="background: var(--bg-deepest); border: 1px solid ${ins.type === 'warning' ? 'var(--amber-border)' : ins.type === 'positive' ? 'var(--emerald-border)' : 'var(--border-color)'}; border-radius: var(--radius-md); padding: 14px 16px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <span class="badge ${ins.type === 'warning' ? 'badge-waiting' : ins.type === 'positive' ? 'badge-calling' : 'badge-completed'}">${ins.type === 'warning' ? 'Perhatian' : ins.type === 'positive' ? 'Baik' : 'Pola'}</span>
+            <strong style="font-size: 14px; font-weight: 500; color: var(--text-main);">${ins.title}</strong>
+          </div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">${ins.detail}</p>
+          <p style="font-size: 12px; color: var(--text-main);">${ins.recommendation}</p>
+        </div>
+      `).join('');
+    } catch (e) {
+      listEl.innerHTML = `<div style="font-size: 13px; color: var(--text-dim);">Gagal memuat analisis AI</div>`;
+    }
   },
 
   renderHourlyChart(hourlyTraffic) {
@@ -622,24 +772,26 @@ const AdminModule = {
 
     const hours = Object.keys(hourlyTraffic);
     const counts = Object.values(hourlyTraffic);
-    const maxVal = Math.max(...counts, 8); // at least 8 for nice scale
+    const maxVal = Math.max(...counts, 8);
+    const peakVal = Math.max(...counts, 0);
 
     container.innerHTML = `
-      <div style="display: flex; align-items: flex-end; justify-content: space-between; height: 180px; gap: 0.65rem; padding-top: 1.5rem; border-bottom: 1px solid var(--border-color);">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; height: 240px; gap: 12px; padding-top: 20px; border-bottom: 1px solid var(--border-color); background-image: linear-gradient(to top, rgba(238,240,245,0.05) 1px, transparent 1px); background-size: 100% 48px;">
         ${hours.map((hr, idx) => {
-          const val = counts[idx];
-          const heightPct = Math.round((val / maxVal) * 100);
-          return `
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative;" title="${hr}: ${val} tiket">
-              <span class="font-mono" style="font-size: 0.72rem; color: #fff; margin-bottom: 4px; font-weight: 700;">${val > 0 ? val : ''}</span>
-              <div style="width: 100%; height: ${Math.max(heightPct, 4)}%; background: linear-gradient(180deg, var(--cyan) 0%, var(--primary) 100%); border-radius: 6px 6px 0 0; transition: height 0.5s ease; box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);"></div>
-              <span class="font-mono" style="font-size: 0.7rem; color: var(--text-dim); margin-top: 8px;">${hr.split(':')[0]}</span>
+      const val = counts[idx];
+      const heightPct = Math.round((val / maxVal) * 100);
+      const isPeak = val > 0 && val === peakVal;
+      return `
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end;" title="${hr}: ${val} tiket">
+              <span class="font-mono" style="font-size: 12px; color: ${isPeak ? 'var(--text-main)' : 'var(--text-muted)'}; margin-bottom: 4px;">${val > 0 ? val : ''}</span>
+              <div style="width: 100%; max-width: 40px; height: ${Math.max(heightPct, 3)}%; background: ${isPeak ? 'var(--primary)' : '#262c3a'}; border-radius: 6px 6px 0 0; transition: height 220ms var(--ease-out);"></div>
+              <span class="font-mono" style="font-size: 12px; color: var(--text-dim); margin-top: 8px;">${hr.split(':')[0]}</span>
             </div>
           `;
-        }).join('')}
+    }).join('')}
       </div>
-      <div style="text-align: center; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.75rem;">
-        Distribusi Volume Antrean per Jam Pelayanan (Pukul 08:00 - 16:00 WIB)
+      <div style="font-size: 12px; color: var(--text-dim); margin-top: 12px;">
+        Distribusi jumlah antrean per jam (08:00 - 16:00 WIB)
       </div>
     `;
   },
@@ -649,7 +801,7 @@ const AdminModule = {
     if (!container) return;
 
     if (perfList.length === 0) {
-      container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.85rem;">Tidak ada data kinerja loket</p>`;
+      container.innerHTML = `<p style="color: var(--text-muted); font-size: 13px;">Tidak ada data kinerja loket</p>`;
       return;
     }
 
@@ -658,13 +810,13 @@ const AdminModule = {
     container.innerHTML = perfList.map(p => {
       const pct = Math.round((p.totalServed / maxServed) * 100);
       return `
-        <div style="margin-bottom: 1rem;">
-          <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.25rem;">
-            <strong style="color: #fff;">${p.counterName}</strong>
-            <span style="color: var(--text-muted);">${p.totalServed} dilayani | Rata-rata: <strong style="color: var(--cyan);">${p.avgServiceTime} mnt</strong></span>
+        <div style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+            <span style="color: var(--text-main); font-weight: 500;">${p.counterName}</span>
+            <span class="font-mono" style="color: var(--text-muted); font-size: 12px;">${p.totalServed} dilayani · ${p.avgServiceTime} mnt</span>
           </div>
-          <div style="height: 10px; background: rgba(0,0,0,0.3); border-radius: 9999px; overflow: hidden; border: 1px solid var(--border-color);">
-            <div style="height: 100%; width: ${pct}%; background: linear-gradient(90deg, #10b981, #06b6d4); border-radius: 9999px;"></div>
+          <div style="height: 8px; background: var(--bg-deepest); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color);">
+            <div style="height: 100%; width: ${pct}%; background: var(--primary); border-radius: 4px;"></div>
           </div>
         </div>
       `;
@@ -676,16 +828,16 @@ const AdminModule = {
     if (!container) return;
 
     container.innerHTML = distribution.map(d => `
-      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: space-between;">
-        <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <span class="font-mono" style="background: ${d.color}; color: #fff; width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem;">
+      <div style="background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="font-mono" style="background: var(--bg-raised); border: 1px solid var(--border-strong); color: ${d.color || 'var(--text-main)'}; width: 28px; height: 28px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px;">
             ${d.serviceCode}
           </span>
-          <span style="font-size: 0.85rem; color: #fff;">${d.serviceName}</span>
+          <span style="font-size: 14px; color: var(--text-main);">${d.serviceName}</span>
         </div>
         <div style="text-align: right;">
-          <strong class="font-mono" style="color: #fff; font-size: 0.95rem;">${d.count} Tiket</strong>
-          <span style="font-size: 0.72rem; color: var(--text-dim); display: block;">(${d.completed} selesai)</span>
+          <span class="font-mono" style="color: var(--text-main); font-size: 14px; font-weight: 500;">${d.count} tiket</span>
+          <span class="font-mono" style="font-size: 12px; color: var(--text-dim); display: block;">${d.completed} selesai</span>
         </div>
       </div>
     `).join('');
@@ -738,6 +890,7 @@ const AdminModule = {
     const resetTimeEl = document.getElementById('setting-reset-time');
     const voiceSpeedEl = document.getElementById('setting-voice-speed');
     const voicePitchEl = document.getElementById('setting-voice-pitch');
+    const voiceStyleEl = document.getElementById('setting-voice-style');
     const speedValEl = document.getElementById('setting-speed-val');
     const pitchValEl = document.getElementById('setting-pitch-val');
 
@@ -745,6 +898,7 @@ const AdminModule = {
     if (addrEl) addrEl.value = set.institutionAddress || '';
     if (textEl) textEl.value = set.runningText || '';
     if (resetTimeEl) resetTimeEl.value = set.dailyResetTime || '00:00';
+    if (voiceStyleEl) voiceStyleEl.value = set.smartVoiceStyle || 'informatif';
     if (voiceSpeedEl) {
       voiceSpeedEl.value = set.voiceSpeed || 1.0;
       if (speedValEl) speedValEl.textContent = `${set.voiceSpeed || 1.0}x`;
@@ -761,6 +915,84 @@ const AdminModule = {
     }
 
     this.loadSupabaseConfig();
+    this.loadGoogleAuthConfig();
+    this.loadAiConfig();
+  },
+
+  async loadAiConfig() {
+    const badge = document.getElementById('ai-status-badge');
+    try {
+      const res = await fetch('/api/ai/config', { cache: 'no-store' });
+      const data = await res.json();
+      if (badge) {
+        if (data.configured) {
+          badge.textContent = 'Gemini AI aktif';
+          badge.className = 'badge badge-calling';
+        } else {
+          badge.textContent = 'Analitik lokal';
+          badge.className = 'badge badge-completed';
+        }
+      }
+    } catch (e) { }
+  },
+
+  async saveAiConfig() {
+    const geminiApiKey = document.getElementById('setting-gemini-key')?.value.trim() || '';
+    try {
+      const res = await fetch('/api/ai/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ geminiApiKey })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan konfigurasi AI');
+      await this.loadAiConfig();
+      if (window.app) window.app.showToast(data.message, 'success');
+    } catch (e) {
+      alert(`Error: ${e.message}`);
+    }
+  },
+
+  async loadGoogleAuthConfig() {
+    const badge = document.getElementById('google-auth-status-badge');
+    const clientInput = document.getElementById('setting-google-client-id');
+    try {
+      const res = await fetch('/api/auth/google/config', { cache: 'no-store' });
+      const data = await res.json();
+      if (data.configured) {
+        if (badge) {
+          badge.textContent = 'OAuth Google aktif';
+          badge.className = 'badge badge-calling';
+        }
+        if (clientInput && !clientInput.value) clientInput.value = data.clientId || '';
+      } else {
+        if (badge) {
+          badge.textContent = 'Mode demo';
+          badge.className = 'badge badge-waiting';
+        }
+      }
+    } catch (e) { }
+  },
+
+  async saveGoogleAuthConfig() {
+    const clientId = document.getElementById('setting-google-client-id')?.value.trim() || '';
+    try {
+      const res = await fetch('/api/auth/google/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan konfigurasi Google');
+
+      if (window.GoogleAuth) {
+        await window.GoogleAuth.loadConfig(true);
+      }
+      await this.loadGoogleAuthConfig();
+      if (window.app) window.app.showToast(data.message, 'success');
+    } catch (e) {
+      alert(`Error: ${e.message}`);
+    }
   },
 
   async loadSupabaseConfig() {
@@ -771,13 +1003,13 @@ const AdminModule = {
       const data = await res.json();
       if (data.isConfigured) {
         if (badge) {
-          badge.textContent = '✅ Terhubung ke Supabase';
+          badge.textContent = 'Terhubung ke Supabase';
           badge.className = 'badge badge-calling';
         }
         if (urlInput && !urlInput.value) urlInput.value = data.url || '';
       } else {
         if (badge) {
-          badge.textContent = '📁 Mode Cache Lokal (Menunggu Kunci)';
+          badge.textContent = 'Mode database lokal';
           badge.className = 'badge badge-waiting';
         }
       }
@@ -790,15 +1022,15 @@ const AdminModule = {
   },
 
   async testSupabase() {
-    if (window.app) window.app.showToast('Menguji koneksi ke Supabase...', 'info');
+    if (window.app) window.app.showToast('Menguji koneksi Supabase', 'info');
     try {
       const res = await fetch('/api/supabase/test', { method: 'POST' });
       const data = await res.json();
       if (data.connected) {
-        if (window.app) window.app.showToast('✅ Berhasil terhubung ke Supabase PostgreSQL!', 'success');
+        if (window.app) window.app.showToast('Terhubung ke Supabase PostgreSQL', 'success');
         this.loadSupabaseConfig();
       } else {
-        alert(`Koneksi Supabase Belum Berhasil:\n\n${data.message || data.error || 'Periksa URL & Key di file .env'}`);
+        alert(`Koneksi Supabase belum berhasil:\n\n${data.message || data.error || 'Periksa URL dan Key di file .env'}`);
       }
     } catch (e) {
       alert(`Error uji koneksi: ${e.message}`);
@@ -810,7 +1042,7 @@ const AdminModule = {
     const supabaseKey = document.getElementById('setting-supabase-key')?.value.trim();
 
     if (!supabaseUrl || !supabaseKey) {
-      alert("Project URL dan API Key Supabase wajib diisi!");
+      alert("Project URL dan API Key Supabase wajib diisi");
       return;
     }
 
@@ -839,6 +1071,7 @@ const AdminModule = {
     const dailyResetTime = document.getElementById('setting-reset-time').value;
     const voiceSpeed = parseFloat(document.getElementById('setting-voice-speed').value);
     const voicePitch = parseFloat(document.getElementById('setting-voice-pitch').value);
+    const smartVoiceStyle = document.getElementById('setting-voice-style')?.value || 'informatif';
 
     try {
       const res = await fetch('/api/settings', {
@@ -850,7 +1083,8 @@ const AdminModule = {
           runningText,
           dailyResetTime,
           voiceSpeed,
-          voicePitch
+          voicePitch,
+          smartVoiceStyle
         })
       });
 
@@ -861,10 +1095,11 @@ const AdminModule = {
       if (window.audioEngine) {
         window.audioEngine.voiceRate = voiceSpeed;
         window.audioEngine.voicePitch = voicePitch;
+        window.audioEngine.voiceStyle = smartVoiceStyle;
       }
 
       if (window.app) {
-        window.app.showToast('Pengaturan sistem berhasil disimpan!', 'success');
+        window.app.showToast('Pengaturan sistem disimpan', 'success');
       }
     } catch (e) {
       alert(`Error: ${e.message}`);
@@ -875,9 +1110,11 @@ const AdminModule = {
     if (window.audioEngine) {
       const speed = parseFloat(document.getElementById('setting-voice-speed').value);
       const pitch = parseFloat(document.getElementById('setting-voice-pitch').value);
+      const style = document.getElementById('setting-voice-style')?.value || 'informatif';
       window.audioEngine.voiceRate = speed;
       window.audioEngine.voicePitch = pitch;
-      window.audioEngine.announceCall('A-001', 'Loket 1');
+      window.audioEngine.voiceStyle = style;
+      window.audioEngine.announceCall('A-001', 'Loket 1', { serviceName: 'Layanan Kependudukan' });
     }
   },
 
@@ -959,6 +1196,21 @@ const AdminModule = {
     const btnSaveSupa = document.getElementById('btn-save-supabase');
     if (btnSaveSupa) {
       btnSaveSupa.onclick = () => this.saveSupabaseConfig();
+    }
+
+    const btnSaveGoogle = document.getElementById('btn-save-google-auth');
+    if (btnSaveGoogle) {
+      btnSaveGoogle.onclick = () => this.saveGoogleAuthConfig();
+    }
+
+    const btnSaveAi = document.getElementById('btn-save-ai-config');
+    if (btnSaveAi) {
+      btnSaveAi.onclick = () => this.saveAiConfig();
+    }
+
+    const toggleRouting = document.getElementById('toggle-auto-routing');
+    if (toggleRouting) {
+      toggleRouting.onchange = (e) => this.toggleAutoRouting(e.target.checked);
     }
   }
 };

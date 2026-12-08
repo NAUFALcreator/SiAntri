@@ -2,13 +2,16 @@
 // SIANTRI Mobile - Service Worker
 // ==========================================================================
 
-const CACHE_NAME = 'siantri-mobile-v1';
+const CACHE_NAME = 'siantri-mobile-v4';
 const ASSETS_TO_CACHE = [
   '/mobile.html',
   '/css/style.css',
   '/css/mobile.css',
+  '/js/icons.js',
   '/js/audio.js',
   '/js/socket-client.js',
+  '/js/google-auth.js',
+  '/js/assistant.js',
   '/js/mobile.js',
   '/manifest.json'
 ];

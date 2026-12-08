@@ -1,5 +1,5 @@
 {
   "functions": {
-    "api/index.js": { "maxDuration": 30, "includeFiles": "database/**" }
+    "api/index.js": { "maxDuration": 30, "includeFiles": "{database,ai}/**" }
   }
 }

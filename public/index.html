@@ -3,23 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIANTRI - Sistem Antrean Terpadu & Layanan Publik</title>
-  <meta name="description" content="Aplikasi antrean publik modern dengan pendaftaran tiket mandiri, layar monitor TV real-time, calling petugas, analitik dan laporan harian.">
-  
-  <!-- CSS Stylesheets -->
+  <title>SIANTRI - Sistem Antrean Terpadu</title>
+  <meta name="description" content="Sistem manajemen antrean layanan publik real-time dengan pendaftaran mandiri, layar monitor TV, konsol petugas, dan pelacakan pelanggan.">
+
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/monitor.css">
   <link rel="stylesheet" href="/css/print.css">
-
-  <!-- Socket.IO Client -->
   <script src="/socket.io/socket.io.js" onerror="void 0"></script>
 </head>
 <body>
 
-  <!-- Audio Activation Banner (for browsers requiring user gesture) -->
+  <!-- Audio Activation Banner -->
   <div id="monitor-sound-banner" class="sound-alert-banner" style="cursor: pointer;">
-    <span>🔔 Klik di sini untuk mengaktifkan Suara Panggilan & Bell Chime Otomatis</span>
-    <span class="badge" style="background: rgba(255,255,255,0.2); color: #fff;">Aktifkan Suara</span>
+    <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    <span>Klik di sini untuk mengaktifkan suara panggilan dan bel otomatis</span>
+    <span class="badge" style="background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-strong);">Aktifkan suara</span>
   </div>
 
   <!-- Main Top Navigation Bar -->
@@ -28,57 +26,61 @@
       <div class="brand-logo">S</div>
       <div class="brand-text">
         <h1 class="inst-name-display">SIANTRI</h1>
-        <p class="inst-addr-display">Sistem Antrean Terpadu & Layanan Loket</p>
+        <p class="inst-addr-display">Sistem Antrean Terpadu</p>
       </div>
     </a>
 
     <!-- View Switcher Tabs -->
     <div class="nav-links">
       <button class="nav-item active" data-view="monitor">
-        <span>🖥️</span> Layar Monitor
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <span>Layar monitor</span>
       </button>
       <button class="nav-item" data-view="kiosk">
-        <span>🎫</span> Ambil Antrean
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+        <span>Ambil antrean</span>
       </button>
       <button class="nav-item" data-view="tracking">
-        <span>📱</span> Cek Status HP
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+        <span>Cek status HP</span>
       </button>
       <button class="nav-item" data-view="petugas">
-        <span>👨‍💼</span> Loket Petugas
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Loket petugas</span>
       </button>
       <button class="nav-item" data-view="admin">
-        <span>⚙️</span> Dashboard Admin
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Dashboard admin</span>
       </button>
     </div>
 
-    <!-- User Auth & Demo Controls -->
+    <!-- User Auth & Quick Links -->
     <div class="nav-actions">
-      <!-- Mobile App Link & Standalone TV -->
-      <button class="btn btn-outline" onclick="openMobileQrModal()" style="font-size: 0.78rem; padding: 0.4rem 0.75rem; color: #818cf8; border-color: rgba(99, 102, 241, 0.4);" title="Buka di Smartphone / Scan QR">
-        📱 Buka di HP
+      <button class="btn btn-outline" onclick="openMobileQrModal()" title="Buka di ponsel">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+        <span>Buka di HP</span>
       </button>
 
-      <a href="/monitor.html" target="_blank" class="btn btn-outline" style="font-size: 0.78rem; padding: 0.4rem 0.75rem;" title="Buka Layar Monitor TV di Tab Baru">
-        ↗️ TV Monitor
+      <a href="/monitor.html" target="_blank" class="btn btn-outline" title="Buka layar monitor TV di tab baru">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        <span>Monitor TV</span>
       </a>
 
-      <!-- Guest Login Button -->
       <div id="nav-user-guest">
-        <button class="btn btn-primary" onclick="app.openLoginModal()" style="font-size: 0.8rem; padding: 0.45rem 1rem;">
-          🔑 Masuk Petugas
+        <button class="btn btn-primary" onclick="app.openLoginModal()">
+          Masuk petugas
         </button>
       </div>
 
-      <!-- Logged User Info -->
-      <div id="nav-user-logged" style="display: none; align-items: center; gap: 0.6rem;">
+      <div id="nav-user-logged" style="display: none; align-items: center; gap: 8px;">
         <div class="user-pill">
           <div id="nav-user-avatar" class="user-avatar">A</div>
-          <div>
-            <strong id="nav-user-name" style="color: #fff; font-size: 0.82rem; display: block;">Petugas</strong>
-            <span id="nav-user-role" class="user-role-badge role-staff">STAFF</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="nav-user-name" style="color: var(--text-main); font-size: 13px; font-weight: 500;">Petugas</span>
+            <span id="nav-user-role" class="user-role-badge role-staff">Staff</span>
           </div>
         </div>
-        <button id="btn-logout" class="btn btn-outline" style="padding: 0.4rem 0.6rem; font-size: 0.75rem; color: #fb7185;">
+        <button id="btn-logout" class="btn btn-outline" style="color: var(--rose);">
           Keluar
         </button>
       </div>
@@ -86,17 +88,16 @@
   </nav>
 
   <!-- ========================================================================= -->
-  <!-- VIEW 1: LAYAR MONITOR (TV DISPLAY) -->
+  <!-- VIEW 1: LAYAR MONITOR -->
   <!-- ========================================================================= -->
   <section id="view-monitor" class="app-view active">
-    <div class="monitor-body" style="min-height: calc(100vh - 120px);">
-      <!-- Monitor Header with Live Clock -->
+    <div class="monitor-body" style="min-height: calc(100vh - 100px);">
       <div class="monitor-header">
         <div class="monitor-brand">
-          <div class="monitor-logo">🏛️</div>
+          <div class="monitor-logo">S</div>
           <div class="monitor-title">
-            <h1 class="inst-name-display">KANTOR PELAYANAN TERPADU</h1>
-            <p class="inst-addr-display">Pusat Layanan Administrasi & Perizinan Publik</p>
+            <h1 class="inst-name-display">Kantor Pelayanan Terpadu</h1>
+            <p class="inst-addr-display">Pusat layanan administrasi dan perizinan publik</p>
           </div>
         </div>
         <div class="monitor-clock-card">
@@ -105,50 +106,47 @@
         </div>
       </div>
 
-      <!-- Main TV Grid -->
       <div class="monitor-main">
-        <!-- Left: Huge Calling Hero Card -->
         <div class="active-call-container">
           <div id="monitor-hero-card" class="calling-hero-card">
-            <span class="call-badge-tag">SEDANG DIPANGGIL</span>
+            <span class="call-badge-tag">
+              <span class="live-dot"></span>
+              <span>Sedang dipanggil</span>
+            </span>
             <div id="monitor-calling-number" class="calling-number">---</div>
-            <div id="monitor-calling-service" class="calling-service-name">Menunggu Panggilan Berikutnya...</div>
+            <div id="monitor-calling-service" class="calling-service-name">Menunggu panggilan berikutnya</div>
             <div class="calling-counter-banner">
-              <span class="counter-dest-label">MENUJU KE:</span>
-              <span id="monitor-calling-counter" class="counter-dest-name">LOKET</span>
+              <span class="counter-dest-label">Menuju ke</span>
+              <span id="monitor-calling-counter" class="counter-dest-name">Loket</span>
             </div>
           </div>
 
-          <!-- History Strip below Hero -->
           <div class="recent-history-section">
             <div class="history-strip-title">
-              <span>📋 Riwayat Panggilan Terakhir</span>
-              <span style="font-size: 0.75rem; color: var(--text-dim);">Auto-refresh</span>
+              <span>Riwayat panggilan terakhir</span>
+              <span style="font-size: 12px; color: var(--text-dim); font-weight: 400;">Pembaruan otomatis</span>
             </div>
-            <div id="monitor-history-chips" class="history-chips-grid">
-              <!-- Dynamically populated -->
-            </div>
+            <div id="monitor-history-chips" class="history-chips-grid"></div>
           </div>
         </div>
 
-        <!-- Right: Multi-Counter Status Grid -->
         <div class="counters-grid-container">
           <div class="section-headline">
-            <span>🏛️ Status Seluruh Loket Pelayanan</span>
-            <span class="badge badge-completed">Aktif & Siap Melayani</span>
+            <span>Status loket pelayanan</span>
+            <span class="badge" style="background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border-color);">
+              <span class="live-dot"></span>
+              <span>Aktif</span>
+            </span>
           </div>
-          <div id="monitor-counters-list" class="counters-monitor-list">
-            <!-- Dynamically populated -->
-          </div>
+          <div id="monitor-counters-list" class="counters-monitor-list"></div>
         </div>
       </div>
 
-      <!-- Footer Marquee Running Text -->
       <div class="monitor-footer">
-        <div class="marquee-badge">PENGUMUMAN</div>
+        <div class="marquee-badge">Informasi</div>
         <div class="marquee-container">
           <div id="monitor-running-text" class="marquee-content">
-            Selamat datang di Sistem Antrean Terpadu (SIANTRI). Mohon perhatikan nomor antrean dan loket pelayanan Anda. Layanan buka Senin - Jumat pukul 08:00 - 15:30 WIB.
+            Selamat datang di Sistem Antrean Terpadu (SIANTRI). Perhatikan nomor antrean dan loket pelayanan Anda.
           </div>
         </div>
       </div>
@@ -156,71 +154,62 @@
   </section>
 
   <!-- ========================================================================= -->
-  <!-- VIEW 2: AMBIL ANTREAN (KIOSK PENDAFTARAN) -->
+  <!-- VIEW 2: AMBIL ANTREAN (KIOSK) -->
   <!-- ========================================================================= -->
   <section id="view-kiosk" class="app-view">
-    <div class="container" style="max-width: 1100px;">
-      <div style="text-align: center; margin-bottom: 2rem; padding: 1.5rem 0;">
-        <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); font-size: 0.85rem; padding: 0.35rem 1rem; margin-bottom: 0.75rem;">
-          MESIN TIKET MANDIRI (KIOSK)
-        </span>
-        <h2 style="font-size: 2.2rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">
-          Pilih Jenis Layanan yang Anda Butuhkan
+    <div class="container" style="max-width: 1080px;">
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 28px; font-weight: 500; color: var(--text-main); margin-bottom: 8px;">
+          Pilih jenis layanan
         </h2>
-        <p style="color: var(--text-muted); font-size: 1rem; max-width: 600px; margin: 0 auto;">
-          Silakan sentuh salah satu kategori layanan di bawah untuk mendapatkan nomor antrean otomatis secara langsung.
+        <p style="color: var(--text-muted); font-size: 14px; max-width: 600px;">
+          Pilih salah satu layanan di bawah untuk mengambil nomor antrean dan melihat estimasi waktu tunggu
         </p>
       </div>
 
-      <!-- Kiosk Services Cards Grid -->
-      <div id="kiosk-services-grid" class="grid-2">
-        <!-- Dynamically populated with active services -->
-      </div>
+      <div id="kiosk-services-grid" class="grid-2"></div>
     </div>
   </section>
 
   <!-- ========================================================================= -->
-  <!-- VIEW 3: CEK STATUS ANTREAN PRIBADI (MOBILE PELANGGAN) -->
+  <!-- VIEW 3: CEK STATUS ANTREAN PRIBADI (REMOTE CHECK-IN) -->
   <!-- ========================================================================= -->
   <section id="view-tracking" class="app-view">
-    <div class="container" style="max-width: 640px;">
-      <div class="card" style="margin-top: 1rem;">
+    <div class="container" style="max-width: 600px;">
+      <div class="card">
         <div class="card-header">
-          <h2 class="card-title">📱 Pantau Antrean Pribadi</h2>
-          <span class="badge badge-completed">Live Real-time</span>
+          <h2 class="card-title">Pantau antrean pribadi</h2>
+          <span class="badge" style="background: var(--bg-raised); color: var(--text-muted); border: 1px solid var(--border-color);">
+            <span class="live-dot"></span>
+            <span>Live</span>
+          </span>
         </div>
 
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-          Masukkan kode nomor antrean Anda yang tertera pada struk tiket untuk melihat posisi dan estimasi giliran.
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          Masukkan kode tiket pada struk untuk memantau posisi antrean dan estimasi giliran
         </p>
 
-        <!-- Search Bar -->
-        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-          <input type="text" id="tracking-input-code" class="form-control font-mono" placeholder="Contoh: A-005" style="text-transform: uppercase; font-size: 1.1rem; font-weight: 700; text-align: center; letter-spacing: 0.05em;" />
-          <button id="btn-search-tracking" class="btn btn-primary" style="white-space: nowrap; padding: 0 1.5rem;">
-            Cek Antrean
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <input type="text" id="tracking-input-code" class="form-control font-mono" placeholder="A-005" style="text-transform: uppercase; font-size: 16px; font-weight: 500; text-align: center;" />
+          <button id="btn-search-tracking" class="btn btn-primary" style="height: 40px; padding: 0 20px;">
+            Cek antrean
           </button>
         </div>
 
-        <!-- Quick Ticket Chips for Instant Demo Testing -->
-        <div style="margin-bottom: 1.5rem; background: rgba(0,0,0,0.2); padding: 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-          <span style="font-size: 0.72rem; color: var(--text-dim); display: block; margin-bottom: 0.35rem;">Tiket demo siap uji coba:</span>
-          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-            <button class="badge font-mono" style="cursor: pointer; background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.4);" onclick="document.getElementById('tracking-input-code').value='A-004'; TrackingModule.searchTicket('A-004');">A-004 (Sedang Dipanggil)</button>
-            <button class="badge font-mono" style="cursor: pointer; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);" onclick="document.getElementById('tracking-input-code').value='A-005'; TrackingModule.searchTicket('A-005');">A-005 (1 di Depan)</button>
-            <button class="badge font-mono" style="cursor: pointer; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);" onclick="document.getElementById('tracking-input-code').value='B-004'; TrackingModule.searchTicket('B-004');">B-004 (Menunggu)</button>
+        <div style="margin-bottom: 16px; background: var(--bg-deepest); padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          <span style="font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 8px;">Tiket contoh</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-outline font-mono" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="document.getElementById('tracking-input-code').value='A-004'; TrackingModule.searchTicket('A-004');">A-004 · Dipanggil</button>
+            <button class="btn btn-outline font-mono" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="document.getElementById('tracking-input-code').value='A-005'; TrackingModule.searchTicket('A-005');">A-005 · Menunggu</button>
+            <button class="btn btn-outline font-mono" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="document.getElementById('tracking-input-code').value='B-004'; TrackingModule.searchTicket('B-004');">B-004 · Menunggu</button>
           </div>
         </div>
 
-        <!-- Result Status Card -->
-        <div id="tracking-result-card" style="display: none; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem;">
-          <!-- Dynamically populated -->
-        </div>
+        <div id="tracking-result-card" style="display: none; background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 20px;"></div>
 
-        <!-- Cancel Button Option -->
-        <div style="text-align: center; margin-top: 1.25rem;">
-          <button id="btn-cancel-my-ticket" class="btn btn-outline" style="display: none; color: #fb7185; border-color: rgba(244,63,94,0.3); font-size: 0.82rem;">
-            ❌ Batalkan Nomor Antrean Ini
+        <div style="text-align: center; margin-top: 16px;">
+          <button id="btn-cancel-my-ticket" class="btn btn-danger" style="display: none; font-size: 13px;">
+            Batalkan nomor antrean
           </button>
         </div>
       </div>
@@ -228,112 +217,103 @@
   </section>
 
   <!-- ========================================================================= -->
-  <!-- VIEW 4: PANEL PETUGAS LOKET (CALLING INTERFACE) -->
+  <!-- VIEW 4: PANEL PETUGAS LOKET -->
   <!-- ========================================================================= -->
   <section id="view-petugas" class="app-view">
     <div class="container">
-      <!-- Petugas Header & Counter Selector -->
-      <div class="card" style="margin-bottom: 1.5rem; padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-        <div style="display: flex; align-items: center; gap: 1rem;">
-          <div style="width: 48px; height: 48px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
-            👨‍💼
+      <div class="card" style="margin-bottom: 20px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 40px; height: 40px; background: var(--bg-raised); border: 1px solid var(--border-color); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--text-muted);">
+            <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
           <div>
-            <h2 id="petugas-current-counter-name" style="font-size: 1.3rem; color: #fff;">Loket Pelayanan</h2>
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 2px;">
-              <span style="font-size: 0.78rem; color: var(--text-muted);">Layanan ditangani:</span>
-              <span id="petugas-assigned-services-badge" class="badge" style="background: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 0.72rem;">Semua Layanan</span>
+            <h2 id="petugas-current-counter-name" style="font-size: 18px; font-weight: 500; color: var(--text-main);">Loket pelayanan</h2>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+              <span style="font-size: 12px; color: var(--text-dim);">Layanan:</span>
+              <span id="petugas-assigned-services-badge" style="font-size: 12px; color: var(--text-muted);">Semua layanan</span>
             </div>
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 1rem;">
-          <div style="text-align: right;">
-            <label class="form-label" style="margin-bottom: 2px;">Pindah / Pilih Loket:</label>
-            <select id="petugas-counter-select" class="form-control" style="width: auto; min-width: 220px; font-weight: 600;">
-              <!-- Dynamically populated -->
-            </select>
-          </div>
+        <div>
+          <label class="form-label" style="margin-bottom: 4px;">Pilih loket</label>
+          <select id="petugas-counter-select" class="form-control" style="width: auto; min-width: 240px;"></select>
         </div>
       </div>
 
-      <!-- Main Petugas Grid: Left Calling Console, Right Waiting Queue -->
-      <div class="grid-3" style="grid-template-columns: 2fr 1fr;">
-        <!-- Left: Calling Console -->
-        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-          <!-- Serving Status Card -->
-          <div class="card" style="padding: 2rem; position: relative;">
-            <!-- Timer in top right -->
-            <div style="position: absolute; top: 1.5rem; right: 1.5rem; text-align: right;">
-              <span style="font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase;">Durasi Pelayanan</span>
-              <div id="petugas-serving-timer" class="font-mono" style="font-size: 1.4rem; font-weight: 800; color: #38bdf8;">00:00</div>
+      <div class="reports-split-grid" style="margin-bottom: 0;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="card" style="padding: 24px; position: relative;">
+            <div style="position: absolute; top: 20px; right: 20px; text-align: right;">
+              <span style="font-size: 12px; color: var(--text-dim);">Durasi pelayanan</span>
+              <div id="petugas-serving-timer" class="font-mono" style="font-size: 20px; font-weight: 500; color: var(--text-main);">00:00</div>
             </div>
 
-            <!-- Empty State -->
-            <div id="petugas-empty-state" style="text-align: center; padding: 2.5rem 1rem;">
-              <div style="font-size: 3.5rem; margin-bottom: 0.5rem;">☕</div>
-              <h3 style="font-size: 1.35rem; color: #fff; margin-bottom: 0.4rem;">Loket Siap Melayani</h3>
-              <p style="font-size: 0.88rem; color: var(--text-muted); max-width: 400px; margin: 0 auto;">
-                Klik tombol <strong>"Panggil Berikutnya"</strong> di bawah untuk memanggil nomor antrean pertama dalam antrean.
+            <div id="petugas-empty-state" style="text-align: center; padding: 32px 16px;">
+              <h3 style="font-size: 18px; font-weight: 500; color: var(--text-main); margin-bottom: 8px;">Loket siap melayani</h3>
+              <p style="font-size: 13px; color: var(--text-muted); max-width: 380px; margin: 0 auto;">
+                Tekan Panggil berikutnya untuk memanggil nomor antrean terdepan
               </p>
             </div>
 
-            <!-- Active Serving State -->
-            <div id="petugas-active-state" style="display: none; text-align: center; padding: 1rem 0;">
-              <span class="badge badge-calling" style="font-size: 0.85rem; padding: 0.35rem 1rem;">
-                SEDANG DILAYANI DI LOKET INI
+            <div id="petugas-active-state" style="display: none; text-align: center; padding: 16px 0;">
+              <span class="badge badge-calling">
+                <span class="live-dot"></span>
+                <span>Sedang dilayani</span>
               </span>
-              <div id="petugas-active-code" class="font-mono" style="font-size: 5rem; font-weight: 900; color: #10b981; line-height: 1.1; margin: 0.5rem 0; letter-spacing: -0.02em;">
+              <div id="petugas-active-code" class="font-mono" style="font-size: 56px; font-weight: 600; color: var(--emerald); line-height: 1.1; margin: 12px 0;">
                 A-004
               </div>
-              <h4 id="petugas-active-service" style="font-size: 1.25rem; color: #cbd5e1; margin-bottom: 0.5rem;">Layanan Kependudukan</h4>
-              <div style="display: flex; align-items: center; justify-content: center; gap: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
-                <span id="petugas-active-customer">Nama: -</span>
-                <span id="petugas-active-phone">No Telp: -</span>
+              <h4 id="petugas-active-service" style="font-size: 16px; font-weight: 400; color: var(--text-main); margin-bottom: 8px;">Layanan Kependudukan</h4>
+              <div style="display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 13px; color: var(--text-muted);">
+                <span id="petugas-active-customer">Pemohon: -</span>
+                <span id="petugas-active-phone">Telepon: -</span>
               </div>
             </div>
 
-            <!-- 4 Calling Buttons Grid -->
-            <div style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
-              <div class="grid-2" style="margin-bottom: 1rem;">
-                <!-- Panggil Berikutnya -->
+            <div style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+              <div class="grid-2" style="margin-bottom: 12px;">
                 <button id="btn-call-next" class="btn btn-giant btn-success">
-                  <span class="icon">📢</span>
-                  <span>PANGGIL BERIKUTNYA</span>
-                  <span class="sub">Ambil antrean berikutnya & bunyikan layar monitor</span>
+                  <span class="icon">
+                    <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  </span>
+                  <span>Panggil berikutnya</span>
+                  <span class="sub">Ambil antrean terdepan dan bunyikan monitor</span>
                 </button>
 
-                <!-- Panggil Ulang -->
                 <button id="btn-call-recall" class="btn btn-giant btn-warning" disabled>
-                  <span class="icon">🔁</span>
-                  <span>PANGGIL ULANG</span>
-                  <span class="sub">Bunyikan kembali suara & highlight di layar</span>
+                  <span class="icon">
+                    <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                  </span>
+                  <span>Panggil ulang</span>
+                  <span class="sub">Ulangi panggilan suara pada monitor</span>
                 </button>
               </div>
 
               <div class="grid-2">
-                <!-- Lewati -->
                 <button id="btn-call-skip" class="btn btn-giant btn-danger" disabled>
-                  <span class="icon">⏭️</span>
-                  <span>LEWATI ANTREAN</span>
-                  <span class="sub">Jika pemohon tidak hadir setelah dipanggil</span>
+                  <span class="icon">
+                    <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>
+                  </span>
+                  <span>Lewati antrean</span>
+                  <span class="sub">Tandai tidak hadir jika pemohon belum datang</span>
                 </button>
 
-                <!-- Selesai -->
                 <button id="btn-call-complete" class="btn btn-giant btn-primary" disabled>
-                  <span class="icon">✅</span>
-                  <span>SELESAI DILAYANI</span>
-                  <span class="sub">Simpan transaksi & siap memanggil berikutnya</span>
+                  <span class="icon">
+                    <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  </span>
+                  <span>Selesai dilayani</span>
+                  <span class="sub">Simpan transaksi dan kosongkan loket</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- Loket Performance Summary Today -->
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">📊 Riwayat Pelayanan Loket Ini Hari Ini</h3>
-              <span id="petugas-today-served-count" class="badge badge-completed">0 Dilayani</span>
+              <h3 class="card-title">Riwayat pelayanan hari ini</h3>
+              <span id="petugas-today-served-count" class="font-mono" style="font-size: 12px; color: var(--text-muted);">0 dilayani</span>
             </div>
             <div class="table-responsive">
               <table class="data-table">
@@ -342,27 +322,22 @@
                     <th>Tiket</th>
                     <th>Layanan</th>
                     <th>Status</th>
-                    <th>Waktu Panggil</th>
+                    <th>Waktu panggil</th>
                   </tr>
                 </thead>
-                <tbody id="petugas-counter-history-table">
-                  <!-- Dynamically populated -->
-                </tbody>
+                <tbody id="petugas-counter-history-table"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- Right: Waiting Queue Drawer -->
         <div>
           <div class="card" style="height: 100%;">
             <div class="card-header">
-              <h3 class="card-title">⏳ Antrean Menunggu</h3>
-              <span id="petugas-waiting-count" class="badge badge-waiting">0 Menunggu</span>
+              <h3 class="card-title">Antrean menunggu</h3>
+              <span id="petugas-waiting-count" class="font-mono" style="font-size: 12px; color: var(--text-muted);">0 menunggu</span>
             </div>
-            <div id="petugas-waiting-list" style="max-height: 650px; overflow-y: auto;">
-              <!-- Dynamically populated -->
-            </div>
+            <div id="petugas-waiting-list" style="max-height: 640px; overflow-y: auto;"></div>
           </div>
         </div>
       </div>
@@ -370,69 +345,85 @@
   </section>
 
   <!-- ========================================================================= -->
-  <!-- VIEW 5: DASHBOARD ADMIN (SUPERADMIN & MASTER DATA) -->
+  <!-- VIEW 5: DASHBOARD ADMIN -->
   <!-- ========================================================================= -->
   <section id="view-admin" class="app-view">
     <div class="container">
-      <!-- Admin Subnav Tabs -->
-      <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.5rem;">
-        <button class="btn btn-outline admin-subnav-btn active" data-tab="overview">
-          📊 Ringkasan Live
+      <div style="display: flex; gap: 4px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
+        <button class="nav-item admin-subnav-btn active" data-tab="overview">
+          Ringkasan live
         </button>
-        <button class="btn btn-outline admin-subnav-btn" data-tab="services">
-          📂 Master Layanan
+        <button class="nav-item admin-subnav-btn" data-tab="services">
+          Master layanan
         </button>
-        <button class="btn btn-outline admin-subnav-btn" data-tab="counters">
-          🏛️ Master Loket
+        <button class="nav-item admin-subnav-btn" data-tab="counters">
+          Master loket
         </button>
-        <button class="btn btn-outline admin-subnav-btn" data-tab="users">
-          👥 Manajemen Petugas
+        <button class="nav-item admin-subnav-btn" data-tab="users">
+          Manajemen petugas
         </button>
-        <button class="btn btn-outline admin-subnav-btn" data-tab="reports">
-          📈 Laporan & Statistik
+        <button class="nav-item admin-subnav-btn" data-tab="reports">
+          Laporan dan statistik
         </button>
-        <button class="btn btn-outline admin-subnav-btn" data-tab="settings">
-          ⚙️ Pengaturan Sistem
+        <button class="nav-item admin-subnav-btn" data-tab="settings">
+          Pengaturan sistem
         </button>
       </div>
 
       <!-- PANE 1: OVERVIEW -->
       <div id="admin-pane-overview" class="admin-subtab-pane">
-        <!-- KPI Cards -->
-        <div class="grid-4" style="margin-bottom: 1.5rem;">
+        <div class="grid-4" style="margin-bottom: 24px;">
           <div class="kpi-card cyan">
-            <div class="kpi-title">Total Antrean Hari Ini</div>
+            <div class="kpi-title">Total antrean hari ini</div>
             <div id="admin-kpi-total" class="kpi-value">0</div>
             <div class="kpi-meta">Semua jenis layanan</div>
           </div>
           <div class="kpi-card amber">
-            <div class="kpi-title">Sedang Menunggu</div>
+            <div class="kpi-title">Sedang menunggu</div>
             <div id="admin-kpi-waiting" class="kpi-value">0</div>
             <div class="kpi-meta">Dalam antrean aktif</div>
           </div>
           <div class="kpi-card emerald">
-            <div class="kpi-title">Selesai Dilayani</div>
+            <div class="kpi-title">Selesai dilayani</div>
             <div id="admin-kpi-completed" class="kpi-value">0</div>
-            <div class="kpi-meta">Transaksi berhasil</div>
+            <div class="kpi-meta">Transaksi selesai</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-title">Panggilan Aktif</div>
+            <div class="kpi-title">Panggilan aktif</div>
             <div id="admin-kpi-activecall" class="kpi-value font-mono">---</div>
-            <div class="kpi-meta">Di layar monitor saat ini</div>
+            <div class="kpi-meta">Tampil di monitor</div>
           </div>
         </div>
 
-        <!-- Live Counters Monitor Grid -->
-        <div class="card">
+        <div class="card" style="margin-bottom: 24px;">
           <div class="card-header">
-            <h3 class="card-title">🖥️ Status Operasional Seluruh Loket</h3>
-            <button class="btn btn-outline" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="AdminModule.loadOverview()">
-              🔄 Refresh
+            <h3 class="card-title">Status operasional loket</h3>
+            <button class="btn btn-outline" onclick="AdminModule.loadOverview()">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span>Muat ulang</span>
             </button>
           </div>
-          <div id="admin-overview-counters-grid" class="grid-4">
-            <!-- Dynamically populated -->
+          <div id="admin-overview-counters-grid" class="grid-4"></div>
+        </div>
+
+        <!-- AI Smart Queue Routing Card -->
+        <div class="card" id="admin-ai-routing-card">
+          <div class="card-header" style="flex-wrap: wrap;">
+            <div>
+              <h3 class="card-title">Rekomendasi alokasi loket (Smart Routing)</h3>
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Deteksi penumpukan antrean dan penyeimbangan loket otomatis</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); cursor: pointer;">
+                <input type="checkbox" id="toggle-auto-routing" />
+                <span>Auto-routing loket kosong</span>
+              </label>
+              <button type="button" id="btn-ai-autobalance" class="btn btn-primary" onclick="AdminModule.autoBalanceRouting()">
+                Seimbangkan otomatis
+              </button>
+            </div>
           </div>
+          <div id="admin-ai-routing-list"></div>
         </div>
       </div>
 
@@ -441,11 +432,12 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">📂 Kelola Jenis Layanan (Master Data)</h3>
-              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Atur kode prefix, nama layanan, estimasi durasi, dan warna badge.</p>
+              <h3 class="card-title">Daftar jenis layanan</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Atur kode prefix, nama layanan, estimasi durasi, dan warna penanda</p>
             </div>
             <button class="btn btn-primary" onclick="AdminModule.openAddServiceModal()">
-              ➕ Tambah Layanan
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span>Tambah layanan</span>
             </button>
           </div>
           <div class="table-responsive">
@@ -453,15 +445,13 @@
               <thead>
                 <tr>
                   <th>Kode</th>
-                  <th>Nama Layanan</th>
-                  <th>Est. Durasi</th>
+                  <th>Nama layanan</th>
+                  <th>Est. durasi</th>
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
-              <tbody id="admin-services-tbody">
-                <!-- Dynamically populated -->
-              </tbody>
+              <tbody id="admin-services-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -472,57 +462,55 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">🏛️ Kelola Loket / Counter Pelayanan</h3>
-              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Kelola nomor loket, pemetaan layanan, dan penugasan petugas.</p>
+              <h3 class="card-title">Daftar loket pelayanan</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Atur nomor loket, pemetaan layanan, dan petugas yang bertugas</p>
             </div>
             <button class="btn btn-primary" onclick="AdminModule.openAddCounterModal()">
-              ➕ Tambah Loket
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span>Tambah loket</span>
             </button>
           </div>
           <div class="table-responsive">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Nama Loket</th>
-                  <th>Layanan yang Ditangani</th>
-                  <th>Petugas yang Ditugaskan</th>
+                  <th>Nama loket</th>
+                  <th>Layanan ditangani</th>
+                  <th>Petugas</th>
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
-              <tbody id="admin-counters-tbody">
-                <!-- Dynamically populated -->
-              </tbody>
+              <tbody id="admin-counters-tbody"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- PANE 4: MANAJEMEN PETUGAS / USER -->
+      <!-- PANE 4: MANAJEMEN PETUGAS -->
       <div id="admin-pane-users" class="admin-subtab-pane" style="display: none;">
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">👥 Kelola Akun Petugas & Administrator</h3>
-              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Atur akun login dengan role: Admin (Akses Penuh) & Petugas (Terbatas ke Loket).</p>
+              <h3 class="card-title">Akun petugas dan administrator</h3>
+              <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Kelola akses admin dan penugasan loket petugas</p>
             </div>
             <button class="btn btn-primary" onclick="AdminModule.openAddUserModal()">
-              ➕ Tambah Petugas
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span>Tambah petugas</span>
             </button>
           </div>
           <div class="table-responsive">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Nama Pengguna</th>
-                  <th>Role</th>
-                  <th>Loket Tugas</th>
+                  <th>Pengguna</th>
+                  <th>Peran</th>
+                  <th>Loket tugas</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
-              <tbody id="admin-users-tbody">
-                <!-- Dynamically populated -->
-              </tbody>
+              <tbody id="admin-users-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -530,91 +518,96 @@
 
       <!-- PANE 5: LAPORAN & STATISTIK -->
       <div id="admin-pane-reports" class="admin-subtab-pane" style="display: none;">
-        <!-- Filters & Export -->
-        <div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
-          <div style="display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-            <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+          <div style="display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+            <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
               <div>
-                <label class="form-label">Tanggal Mulai:</label>
+                <label class="form-label">Tanggal mulai</label>
                 <input type="date" id="report-filter-start" class="form-control" style="width: auto;" />
               </div>
               <div>
-                <label class="form-label">Tanggal Selesai:</label>
+                <label class="form-label">Tanggal selesai</label>
                 <input type="date" id="report-filter-end" class="form-control" style="width: auto;" />
               </div>
-              <button id="btn-filter-reports" class="btn btn-primary" style="margin-bottom: 1px;">
-                🔍 Terapkan Filter
+              <button id="btn-filter-reports" class="btn btn-primary" style="height: 40px;">
+                Terapkan filter
               </button>
             </div>
-            <button id="btn-export-csv" class="btn btn-success">
-              📥 Export Laporan CSV (Excel)
+            <button id="btn-export-csv" class="btn btn-outline" style="height: 40px;">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>Unduh CSV</span>
             </button>
           </div>
         </div>
 
-        <!-- Metrics Cards -->
-        <div class="grid-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 1.5rem;">
+        <div class="grid-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 24px;">
           <div class="kpi-card cyan">
-            <div class="kpi-title">Total Antrean</div>
+            <div class="kpi-title">Total antrean</div>
             <div id="rep-total" class="kpi-value">0</div>
           </div>
           <div class="kpi-card emerald">
-            <div class="kpi-title">Total Selesai Dilayani</div>
+            <div class="kpi-title">Selesai dilayani</div>
             <div id="rep-completed" class="kpi-value">0</div>
           </div>
           <div class="kpi-card rose">
-            <div class="kpi-title">Dilewati (Skipped)</div>
+            <div class="kpi-title">Dilewati</div>
             <div id="rep-skipped" class="kpi-value">0</div>
           </div>
           <div class="kpi-card amber">
-            <div class="kpi-title">Rata-rata Waktu Tunggu</div>
+            <div class="kpi-title">Rata-rata tunggu</div>
             <div id="rep-avgwait" class="kpi-value">0 mnt</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-title">Rata-rata Waktu Layanan</div>
+            <div class="kpi-title">Rata-rata layanan</div>
             <div id="rep-avgservice" class="kpi-value">0 mnt</div>
           </div>
         </div>
 
-        <!-- Hourly Chart & Counter Performance Grid -->
-        <div class="grid-2" style="margin-bottom: 1.5rem;">
-          <!-- Hourly Traffic Chart -->
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">📈 Grafik Volume Antrean per Jam</h3>
-              <span class="badge badge-completed">08:00 - 16:00</span>
+        <!-- AI Operational Pattern & Insights Card -->
+        <div class="card" id="admin-ai-insights-card" style="margin-bottom: 24px;">
+          <div class="card-header" style="flex-wrap: wrap;">
+            <div>
+              <h3 class="card-title">Analisis pola operasional dan insight AI</h3>
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Deteksi jam sibuk, kepatuhan SLA, dan saran efisiensi layanan</p>
             </div>
-            <div id="hourly-chart-container">
-              <!-- Dynamically populated chart -->
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span class="font-mono" style="font-size: 13px; color: var(--text-muted);">Skor: <strong id="ai-score-val" style="color: var(--emerald);">-</strong>/100</span>
+              <span class="font-mono" style="font-size: 13px; color: var(--text-muted);">SLA: <strong id="ai-sla-val" style="color: var(--text-main);">-</strong></span>
+              <span class="font-mono" style="font-size: 13px; color: var(--text-muted);">Puncak: <strong id="ai-peak-val" style="color: var(--amber);">-</strong></span>
             </div>
           </div>
+          <div id="ai-insights-narrative" style="display: none; background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 16px; font-size: 13px; color: var(--text-main); margin-bottom: 16px; line-height: 1.5;"></div>
+          <div id="ai-insights-list" class="grid-2"></div>
+        </div>
 
-          <!-- Counter Performance -->
+        <div class="reports-split-grid">
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">🏛️ Kinerja Pelayanan per Loket</h3>
-              <span class="badge" style="background: rgba(255,255,255,0.06); color: #cbd5e1;">Kecepatan & Volume</span>
+              <h3 class="card-title">Volume antrean per jam</h3>
+              <span class="font-mono" style="font-size: 12px; color: var(--text-dim);">08:00 - 16:00</span>
             </div>
-            <div id="counter-perf-container">
-              <!-- Dynamically populated -->
+            <div id="hourly-chart-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Kinerja loket</h3>
+              <span style="font-size: 12px; color: var(--text-dim);">Volume dan durasi</span>
             </div>
+            <div id="counter-perf-container"></div>
           </div>
         </div>
 
-        <!-- Service Breakdown -->
-        <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card" style="margin-bottom: 24px;">
           <div class="card-header">
-            <h3 class="card-title">📊 Distribusi Antrean per Kategori Layanan</h3>
+            <h3 class="card-title">Distribusi per layanan</h3>
           </div>
-          <div id="service-breakdown-container" class="grid-2">
-            <!-- Dynamically populated -->
-          </div>
+          <div id="service-breakdown-container" class="grid-2"></div>
         </div>
 
-        <!-- Full Transaction History Table -->
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">📋 Rincian Seluruh Transaksi Antrean</h3>
+            <h3 class="card-title">Rincian transaksi antrean</h3>
           </div>
           <div class="table-responsive">
             <table class="data-table">
@@ -622,123 +615,164 @@
                 <tr>
                   <th>Tiket</th>
                   <th>Layanan</th>
-                  <th>Nama Pemohon</th>
+                  <th>Pemohon</th>
                   <th>Tanggal</th>
                   <th>Status</th>
                   <th>Loket</th>
                   <th>Petugas</th>
                 </tr>
               </thead>
-              <tbody id="report-tickets-tbody">
-                <!-- Dynamically populated -->
-              </tbody>
+              <tbody id="report-tickets-tbody"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- PANE 6: PENGATURAN SISTEM & MANAJEMEN HARIAN -->
+      <!-- PANE 6: PENGATURAN SISTEM -->
       <div id="admin-pane-settings" class="admin-subtab-pane" style="display: none;">
         <div class="grid-2">
-          <!-- General Settings Form -->
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">🏢 Identitas Instansi & Operasional</h3>
+              <h3 class="card-title">Identitas instansi dan operasional</h3>
             </div>
             <div class="form-group">
-              <label class="form-label">Nama Instansi / Kantor:</label>
+              <label class="form-label">Nama instansi atau kantor</label>
               <input type="text" id="setting-inst-name" class="form-control" />
             </div>
             <div class="form-group">
-              <label class="form-label">Alamat / Keterangan Subtitle:</label>
+              <label class="form-label">Alamat atau keterangan</label>
               <input type="text" id="setting-inst-addr" class="form-control" />
             </div>
             <div class="form-group">
-              <label class="form-label">Teks Berjalan Running Text (Layar TV):</label>
+              <label class="form-label">Teks berjalan layar monitor</label>
               <textarea id="setting-running-text" class="form-control" rows="3"></textarea>
             </div>
             <div class="form-group">
-              <label class="form-label">Waktu Reset Harian Otomatis (Format HH:mm):</label>
+              <label class="form-label">Waktu reset harian otomatis</label>
               <input type="time" id="setting-reset-time" class="form-control" style="width: auto;" />
-              <small style="color: var(--text-dim); display: block; margin-top: 4px;">
-                Sistem akan mereset nomor urut tiket menjadi 001 kembali saat jam ini tiba. Riwayat transaksi masa lalu tetap tersimpan utuh.
+              <small style="color: var(--text-dim); display: block; margin-top: 8px; font-size: 12px;">
+                Nomor urut tiket kembali ke 001 saat jam ini tiba. Riwayat transaksi sebelumnya tetap tersimpan.
               </small>
             </div>
-            <button id="btn-save-settings" class="btn btn-primary" style="width: 100%;">
-              💾 Simpan Pengaturan Sistem
+            <button id="btn-save-settings" class="btn btn-primary" style="width: 100%; height: 40px;">
+              Simpan pengaturan
             </button>
           </div>
 
-          <!-- Voice & Maintenance Box -->
-          <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-            <!-- Voice Pitch & Speed -->
+          <div style="display: flex; flex-direction: column; gap: 16px;">
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">🔊 Suara Pemanggil & Bell Chime</h3>
+                <h3 class="card-title">Suara pemanggil</h3>
               </div>
               <div class="form-group">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                  <label class="form-label">Kecepatan Bicara (Speed):</label>
-                  <span id="setting-speed-val" class="font-mono" style="font-size: 0.85rem; color: var(--cyan);">1.0x</span>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                  <label class="form-label" style="margin-bottom: 0;">Kecepatan bicara</label>
+                  <span id="setting-speed-val" class="font-mono" style="font-size: 13px; color: var(--text-main);">1.0x</span>
                 </div>
-                <input type="range" id="setting-voice-speed" min="0.5" max="1.5" step="0.05" value="1.0" class="form-control" style="padding: 0;" />
+                <input type="range" id="setting-voice-speed" min="0.5" max="1.5" step="0.05" value="1.0" class="form-control" style="padding: 0; min-height: 24px;" />
               </div>
               <div class="form-group">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                  <label class="form-label">Nada Suara (Pitch):</label>
-                  <span id="setting-pitch-val" class="font-mono" style="font-size: 0.85rem; color: var(--cyan);">1.0</span>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                  <label class="form-label" style="margin-bottom: 0;">Nada suara</label>
+                  <span id="setting-pitch-val" class="font-mono" style="font-size: 13px; color: var(--text-main);">1.0</span>
                 </div>
-                <input type="range" id="setting-voice-pitch" min="0.5" max="1.5" step="0.05" value="1.0" class="form-control" style="padding: 0;" />
+                <input type="range" id="setting-voice-pitch" min="0.5" max="1.5" step="0.05" value="1.0" class="form-control" style="padding: 0; min-height: 24px;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Gaya pengumuman suara</label>
+                <select id="setting-voice-style" class="form-control">
+                  <option value="informatif">Informatif (dengan nama layanan dan panggilan ulang)</option>
+                  <option value="standar">Standar (nomor antrean dan loket)</option>
+                  <option value="tegas">Tegas (panggilan langsung)</option>
+                </select>
               </div>
               <button id="btn-test-voice" class="btn btn-outline" style="width: 100%;">
-                📢 Uji Coba Suara ("Nomor antrean A-001...")
+                Uji coba suara A-001
               </button>
             </div>
 
-            <!-- Supabase Database Configuration Card -->
-            <div class="card" style="border-color: rgba(16, 185, 129, 0.4); background: linear-gradient(145deg, rgba(16, 185, 129, 0.08) 0%, rgba(17, 24, 39, 0.8) 100%);">
+            <div class="card">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title" style="color: #34d399;">⚡ Database Supabase (Cloud PostgreSQL)</h3>
-                  <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Terhubung langsung ke database PostgreSQL Supabase</p>
+                  <h3 class="card-title">Mesin AI dan Gemini API</h3>
+                  <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Asisten virtual, prediksi waktu tunggu, dan ringkasan insight</p>
                 </div>
-                <span id="supabase-status-badge" class="badge badge-waiting">Memeriksa...</span>
+                <span id="ai-status-badge" class="badge badge-completed">Analitik lokal</span>
               </div>
               <div class="form-group">
-                <label class="form-label">Project URL Supabase:</label>
-                <input type="url" id="setting-supabase-url" class="form-control font-mono" placeholder="https://your-project-id.supabase.co" />
+                <label class="form-label">Gemini API key (opsional)</label>
+                <input type="password" id="setting-gemini-key" class="form-control font-mono" placeholder="AIzaSy..." />
+                <small style="color: var(--text-dim); display: block; margin-top: 6px; font-size: 12px;">
+                  Sistem tetap berjalan dengan analitik statistik lokal tanpa API key. Isi Gemini key untuk jawaban asisten dan ringkasan generatif.
+                </small>
+              </div>
+              <button type="button" id="btn-save-ai-config" class="btn btn-primary" style="width: 100%;">
+                Simpan konfigurasi AI
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Database Supabase</h3>
+                  <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Sinkronisasi cloud PostgreSQL</p>
+                </div>
+                <span id="supabase-status-badge" class="badge badge-waiting">Memeriksa koneksi</span>
               </div>
               <div class="form-group">
-                <label class="form-label">API Key (anon public atau service_role):</label>
-                <input type="password" id="setting-supabase-key" class="form-control font-mono" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+                <label class="form-label">Project URL Supabase</label>
+                <input type="url" id="setting-supabase-url" class="form-control font-mono" placeholder="https://project-id.supabase.co" />
               </div>
-              <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
-                <button type="button" id="btn-test-supabase" class="btn btn-outline" style="flex: 1; font-size: 0.8rem;">
-                  🔌 Uji Koneksi
+              <div class="form-group">
+                <label class="form-label">API key</label>
+                <input type="password" id="setting-supabase-key" class="form-control font-mono" placeholder="Masukkan anon atau service key" />
+              </div>
+              <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                <button type="button" id="btn-test-supabase" class="btn btn-outline" style="flex: 1;">
+                  Uji koneksi
                 </button>
-                <button type="button" id="btn-save-supabase" class="btn btn-success" style="flex: 1.2; font-size: 0.8rem;">
-                  💾 Simpan & Sinkronkan
+                <button type="button" id="btn-save-supabase" class="btn btn-primary" style="flex: 1;">
+                  Simpan dan sinkronkan
                 </button>
               </div>
-              <div style="background: rgba(0,0,0,0.3); border-radius: var(--radius-sm); padding: 0.65rem 0.85rem; font-size: 0.72rem; color: #cbd5e1; border: 1px solid var(--border-color);">
-                💡 <strong>Petunjuk:</strong> Skrip pembuatan tabel lengkap telah disiapkan di file <code style="color: #38bdf8;">database/supabase_schema.sql</code>. Buka menu <em>SQL Editor</em> di Supabase Dashboard, tempel skrip tersebut dan klik <em>Run</em>.
+              <div style="background: var(--bg-deepest); border-radius: var(--radius-md); padding: 12px; font-size: 12px; color: var(--text-muted); border: 1px solid var(--border-color);">
+                Skrip tabel tersedia di <code class="font-mono" style="color: var(--text-main);">database/supabase_schema.sql</code> untuk dijalankan di SQL Editor Supabase.
               </div>
             </div>
 
-            <!-- Maintenance & Reset Tools -->
-            <div class="card" style="border-color: rgba(244, 63, 94, 0.3);">
+            <div class="card">
               <div class="card-header">
-                <h3 class="card-title" style="color: #fb7185;">⚠️ Pemeliharaan & Reset Antrean</h3>
+                <div>
+                  <h3 class="card-title">Login Google / Gmail</h3>
+                  <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">OAuth 2.0 untuk petugas dan pelanggan</p>
+                </div>
+                <span id="google-auth-status-badge" class="badge badge-waiting">Mode demo</span>
               </div>
-              <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;">
-                Gunakan tombol di bawah untuk keperluan pengujian atau pergantian shift harian secara manual.
+              <div class="form-group">
+                <label class="form-label">Google Client ID (OAuth 2.0 Web)</label>
+                <input type="text" id="setting-google-client-id" class="form-control font-mono" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+                <small style="color: var(--text-dim); display: block; margin-top: 6px; font-size: 12px;">
+                  Kosongkan untuk memakai mode simulasi Gmail lokal. Isi Client ID dari Google Cloud Console untuk verifikasi token Google asli.
+                </small>
+              </div>
+              <button type="button" id="btn-save-google-auth" class="btn btn-primary" style="width: 100%;">
+                Simpan konfigurasi Google
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Pemeliharaan dan reset</h3>
+              </div>
+              <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                Reset antrean hari ini ke 001 atau kembalikan data demo awal
               </p>
-              <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                <button id="btn-manual-daily-reset" class="btn btn-warning">
-                  🔄 Reset Antrean Hari Ini Sekarang (Mulai dari 001)
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button id="btn-manual-daily-reset" class="btn btn-warning" style="width: 100%;">
+                  Reset antrean hari ini ke 001
                 </button>
-                <button id="btn-factory-reset" class="btn btn-danger">
-                  💣 Kembalikan Seluruh Data ke Demo Awal (Factory Seed)
+                <button id="btn-factory-reset" class="btn btn-danger" style="width: 100%;">
+                  Kembalikan ke data demo awal
                 </button>
               </div>
             </div>
@@ -748,276 +782,284 @@
     </div>
   </section>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: LOGIN PENGGUNA (ADMIN / PETUGAS) -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: LOGIN -->
   <div id="login-modal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
-        <h3 class="modal-title">🔐 Masuk Petugas / Administrator</h3>
-        <button class="btn btn-icon btn-outline" onclick="app.closeLoginModal()">✕</button>
+        <h3 class="modal-title">Masuk petugas atau admin</h3>
+        <button class="btn btn-icon btn-outline" onclick="app.closeLoginModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <form id="login-form">
         <div class="modal-body">
-          <div id="login-err-msg" style="display: none; background: rgba(244, 63, 94, 0.2); border: 1px solid var(--rose); color: #fecdd3; padding: 0.65rem 1rem; border-radius: var(--radius-md); font-size: 0.82rem; margin-bottom: 1rem;"></div>
+          <div id="login-err-msg" style="display: none; background: var(--rose-bg); border: 1px solid var(--rose-border); color: var(--rose); padding: 12px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 16px;"></div>
 
           <div class="form-group">
-            <label class="form-label">Username:</label>
-            <input type="text" id="login-username" class="form-control" placeholder="Contoh: admin atau petugas1" required />
+            <label class="form-label">Username</label>
+            <input type="text" id="login-username" class="form-control" placeholder="admin" required />
           </div>
 
           <div class="form-group">
-            <label class="form-label">Password:</label>
-            <input type="password" id="login-password" class="form-control" placeholder="••••••••" required />
+            <label class="form-label">Password</label>
+            <input type="password" id="login-password" class="form-control" placeholder="Masukkan password" required />
           </div>
 
-          <!-- Quick Demo 1-Click Login -->
-          <div style="margin-top: 1.5rem; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.5rem; font-weight: 600;">
-              AKSES CEPAT DEMO (1-KLIK):
+          <div style="display: flex; align-items: center; gap: 12px; margin: 16px 0;">
+            <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
+            <span style="font-size: 12px; color: var(--text-dim);">atau</span>
+            <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
+          </div>
+
+          <div id="google-login-staff-container" style="margin-bottom: 16px;"></div>
+
+          <div style="margin-top: 16px; background: var(--bg-deepest); padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <span style="font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 8px;">
+              Masuk cepat demo
             </span>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem;">
-              <button type="button" class="btn btn-outline btn-quick-login" data-user="admin" data-pass="admin123" style="font-size: 0.78rem; padding: 0.45rem;">
-                👑 Superadmin
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+              <button type="button" class="btn btn-outline btn-quick-login" data-user="admin" data-pass="admin123" style="font-size: 13px;">
+                Admin
               </button>
-              <button type="button" class="btn btn-outline btn-quick-login" data-user="petugas1" data-pass="petugas123" style="font-size: 0.78rem; padding: 0.45rem;">
-                👨‍💼 Petugas Loket 1
+              <button type="button" class="btn btn-outline btn-quick-login" data-user="petugas1" data-pass="petugas123" style="font-size: 13px;">
+                Petugas loket 1
               </button>
-              <button type="button" class="btn btn-outline btn-quick-login" data-user="petugas2" data-pass="petugas123" style="font-size: 0.78rem; padding: 0.45rem;">
-                👩‍💼 Petugas Loket 2
+              <button type="button" class="btn btn-outline btn-quick-login" data-user="petugas2" data-pass="petugas123" style="font-size: 13px;">
+                Petugas loket 2
               </button>
-              <button type="button" class="btn btn-outline btn-quick-login" data-user="petugas3" data-pass="petugas123" style="font-size: 0.78rem; padding: 0.45rem;">
-                👨‍💼 Petugas Loket 3
+              <button type="button" class="btn btn-outline btn-quick-login" data-user="petugas3" data-pass="petugas123" style="font-size: 13px;">
+                Petugas loket 3
               </button>
             </div>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" onclick="app.closeLoginModal()">Batal</button>
-          <button type="submit" class="btn btn-primary">Masuk Sekarang</button>
+          <button type="submit" class="btn btn-primary">Masuk</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: KIOSK REGISTRASI PELANGGAN -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: KIOSK REGISTRASI -->
   <div id="kiosk-modal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
         <div>
-          <h3 id="kiosk-modal-title" class="modal-title">Konfirmasi Ambil Tiket</h3>
-          <span id="kiosk-modal-badge" class="badge" style="background: var(--primary); color: #fff; margin-top: 4px;">Layanan</span>
+          <h3 id="kiosk-modal-title" class="modal-title">Konfirmasi ambil tiket</h3>
+          <span id="kiosk-modal-badge" class="badge font-mono" style="background: var(--bg-raised); color: var(--text-main); border: 1px solid var(--border-color); margin-top: 4px;">Layanan</span>
         </div>
-        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeModal()">✕</button>
+        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-          Isi informasi di bawah untuk personalisasi tiket Anda (opsional, dapat dikosongkan untuk pendaftaran anonim).
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          Isi data di bawah atau masuk dengan Gmail untuk mengisi nama otomatis
         </p>
-        <div class="form-group">
-          <label class="form-label">Nama Pemohon (Opsional):</label>
-          <input type="text" id="kiosk-customer-name" class="form-control" placeholder="Contoh: Budi Santoso" />
+        <div id="google-login-kiosk-container" style="margin-bottom: 16px;"></div>
+        <div id="kiosk-google-status" style="display: none; background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 10px 12px; font-size: 12px; color: var(--text-muted); margin-bottom: 16px; justify-content: space-between; align-items: center;">
+          <span id="kiosk-google-email"></span>
+          <button type="button" class="btn btn-outline" style="height: 28px; padding: 0 8px; font-size: 11px;" onclick="KioskModule.clearGoogleCustomer()">Lepas</button>
         </div>
         <div class="form-group">
-          <label class="form-label">Nomor WhatsApp / HP (Opsional untuk pelacakan):</label>
-          <input type="tel" id="kiosk-customer-phone" class="form-control" placeholder="Contoh: 081234567890" />
+          <label class="form-label">Nama pemohon (opsional)</label>
+          <input type="text" id="kiosk-customer-name" class="form-control" placeholder="Budi Santoso" />
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label">Nomor telepon (opsional)</label>
+          <input type="tel" id="kiosk-customer-phone" class="form-control" placeholder="081234567890" />
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="KioskModule.closeModal()">Kembali</button>
         <button type="button" id="btn-confirm-kiosk" class="btn btn-primary btn-lg">
-          🖨️ Cetak Tiket Sekarang
+          Cetak tiket
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: STRUK RECEIPT TIKET CETAK -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: STRUK RECEIPT -->
   <div id="ticket-receipt-modal" class="modal-overlay">
-    <div class="modal-container" style="max-width: 420px; background: #0f172a;">
+    <div class="modal-container" style="max-width: 420px;">
       <div class="modal-header">
-        <h3 class="modal-title">🎫 Struk Nomor Antrean</h3>
-        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeReceiptModal()">✕</button>
+        <h3 class="modal-title">Struk nomor antrean</h3>
+        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeReceiptModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <div class="modal-body" style="padding: 1rem;">
-        <div id="ticket-receipt-container">
-          <!-- Dynamically populated thermal ticket -->
-        </div>
+      <div class="modal-body" style="padding: 16px;">
+        <div id="ticket-receipt-container"></div>
       </div>
       <div class="modal-footer" style="justify-content: space-between;">
-        <button type="button" id="btn-open-tracking" class="btn btn-outline" style="font-size: 0.8rem;">
-          📱 Buka Pelacak HP
+        <button type="button" id="btn-open-tracking" class="btn btn-outline">
+          Pantau di HP
         </button>
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 8px;">
           <button type="button" class="btn btn-outline" onclick="KioskModule.closeReceiptModal()">Tutup</button>
           <button type="button" id="btn-print-ticket" class="btn btn-primary">
-            🖨️ Print
+            Cetak
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================================= -->
   <!-- MODAL: ADD / EDIT LAYANAN -->
-  <!-- ========================================================================= -->
   <div id="service-modal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
         <h3 id="service-modal-title" class="modal-title">Layanan</h3>
-        <button class="btn btn-icon btn-outline" onclick="AdminModule.closeServiceModal()">✕</button>
+        <button class="btn btn-icon btn-outline" onclick="AdminModule.closeServiceModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="service-form-id" />
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">Kode Prefix (A, B, C, dst.):</label>
+            <label class="form-label">Kode prefix</label>
             <input type="text" id="service-form-code" class="form-control font-mono" maxlength="2" placeholder="A" style="text-transform: uppercase;" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Estimasi Durasi (Menit):</label>
+            <label class="form-label">Estimasi durasi (menit)</label>
             <input type="number" id="service-form-duration" class="form-control font-mono" min="1" max="120" value="10" required />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Nama Layanan:</label>
-          <input type="text" id="service-form-name" class="form-control" placeholder="Contoh: Layanan Kependudukan & KTP" required />
+          <label class="form-label">Nama layanan</label>
+          <input type="text" id="service-form-name" class="form-control" placeholder="Layanan Kependudukan & KTP" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Deskripsi Layanan:</label>
-          <textarea id="service-form-desc" class="form-control" rows="2" placeholder="Keterangan singkat berkas yang dilayani..."></textarea>
+          <label class="form-label">Deskripsi layanan</label>
+          <textarea id="service-form-desc" class="form-control" rows="2" placeholder="Keterangan singkat layanan"></textarea>
         </div>
-        <div class="form-group">
-          <label class="form-label">Warna Label / Badge:</label>
-          <input type="color" id="service-form-color" class="form-control" style="height: 42px; padding: 2px;" value="#2563eb" />
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label">Warna penanda</label>
+          <input type="color" id="service-form-color" class="form-control" style="height: 40px; padding: 4px;" value="#2563eb" />
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="AdminModule.closeServiceModal()">Batal</button>
-        <button type="button" class="btn btn-primary" onclick="AdminModule.saveService()">Simpan Layanan</button>
+        <button type="button" class="btn btn-primary" onclick="AdminModule.saveService()">Simpan layanan</button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================================= -->
   <!-- MODAL: ADD / EDIT LOKET -->
-  <!-- ========================================================================= -->
   <div id="counter-modal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
         <h3 id="counter-modal-title" class="modal-title">Loket</h3>
-        <button class="btn btn-icon btn-outline" onclick="AdminModule.closeCounterModal()">✕</button>
+        <button class="btn btn-icon btn-outline" onclick="AdminModule.closeCounterModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="counter-form-id" />
         <div class="form-group">
-          <label class="form-label">Nama Loket:</label>
-          <input type="text" id="counter-form-name" class="form-control" placeholder="Contoh: Loket 1" required />
+          <label class="form-label">Nama loket</label>
+          <input type="text" id="counter-form-name" class="form-control" placeholder="Loket 1" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Layanan yang Ditangani (Bisa multi-layanan):</label>
-          <div id="counter-form-services" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 160px; overflow-y: auto; padding: 0.5rem; background: rgba(0,0,0,0.2); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-            <!-- Dynamically populated checkboxes -->
-          </div>
+          <label class="form-label">Layanan yang ditangani</label>
+          <div id="counter-form-services" style="display: flex; flex-direction: column; gap: 8px; max-height: 160px; overflow-y: auto; padding: 8px; background: var(--bg-deepest); border-radius: var(--radius-md); border: 1px solid var(--border-color);"></div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Petugas yang Ditugaskan:</label>
-          <select id="counter-form-staff" class="form-control">
-            <!-- Dynamically populated -->
-          </select>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label">Petugas yang ditugaskan</label>
+          <select id="counter-form-staff" class="form-control"></select>
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="AdminModule.closeCounterModal()">Batal</button>
-        <button type="button" class="btn btn-primary" onclick="AdminModule.saveCounter()">Simpan Loket</button>
+        <button type="button" class="btn btn-primary" onclick="AdminModule.saveCounter()">Simpan loket</button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================================= -->
   <!-- MODAL: ADD / EDIT USER -->
-  <!-- ========================================================================= -->
   <div id="user-modal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
-        <h3 id="user-modal-title" class="modal-title">Akun Petugas</h3>
-        <button class="btn btn-icon btn-outline" onclick="AdminModule.closeUserModal()">✕</button>
+        <h3 id="user-modal-title" class="modal-title">Akun petugas</h3>
+        <button class="btn btn-icon btn-outline" onclick="AdminModule.closeUserModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="user-form-id" />
         <div class="form-group">
-          <label class="form-label">Nama Lengkap:</label>
-          <input type="text" id="user-form-name" class="form-control" placeholder="Nama Petugas" required />
+          <label class="form-label">Nama lengkap</label>
+          <input type="text" id="user-form-name" class="form-control" placeholder="Nama petugas" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Gmail (opsional untuk login Google)</label>
+          <input type="email" id="user-form-email" class="form-control font-mono" placeholder="petugas@gmail.com" />
         </div>
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">Username:</label>
+            <label class="form-label">Username</label>
             <input type="text" id="user-form-username" class="form-control" placeholder="petugas1" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Password:</label>
-            <input type="password" id="user-form-password" class="form-control" placeholder="••••••••" />
+            <label class="form-label">Password</label>
+            <input type="password" id="user-form-password" class="form-control" placeholder="Kosongkan jika tetap" />
           </div>
         </div>
         <div class="grid-2">
-          <div class="form-group">
-            <label class="form-label">Role Akses:</label>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Peran akses</label>
             <select id="user-form-role" class="form-control">
-              <option value="staff">Petugas Loket (Staff)</option>
-              <option value="admin">Administrator (Superadmin)</option>
+              <option value="staff">Petugas loket</option>
+              <option value="admin">Administrator</option>
             </select>
           </div>
-          <div class="form-group">
-            <label class="form-label">Loket Tugas:</label>
-            <select id="user-form-counter" class="form-control">
-              <!-- Dynamically populated -->
-            </select>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Loket tugas</label>
+            <select id="user-form-counter" class="form-control"></select>
           </div>
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="AdminModule.closeUserModal()">Batal</button>
-        <button type="button" class="btn btn-primary" onclick="AdminModule.saveUser()">Simpan Akun</button>
+        <button type="button" class="btn btn-primary" onclick="AdminModule.saveUser()">Simpan akun</button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: BUKA DI HP (QR CODE MOBILE APP) -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: BUKA DI HP -->
   <div id="mobile-qr-modal" class="modal-overlay">
     <div class="modal-container" style="max-width: 440px; text-align: center;">
       <div class="modal-header">
-        <h3 class="modal-title">📱 Buka Aplikasi SIANTRI di HP</h3>
-        <button class="btn btn-icon btn-outline" onclick="closeMobileQrModal()">✕</button>
+        <h3 class="modal-title">Buka aplikasi di HP</h3>
+        <button class="btn btn-icon btn-outline" onclick="closeMobileQrModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <div class="modal-body" style="padding: 1.5rem;">
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-          Arahkan kamera smartphone Anda ke QR code di bawah untuk langsung membuka aplikasi mobile SIANTRI:
+      <div class="modal-body" style="padding: 20px;">
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          Pindai kode QR di bawah dari kamera ponsel untuk membuka halaman mobile SIANTRI
         </p>
-        
-        <div style="background: #ffffff; padding: 1rem; border-radius: 16px; display: inline-block; box-shadow: 0 10px 25px rgba(0,0,0,0.4); margin-bottom: 1rem;">
-          <img id="mobile-qr-image" src="" alt="QR Mobile" style="width: 180px; height: 180px; display: block;" />
+
+        <div style="background: #ffffff; padding: 12px; border-radius: var(--radius-lg); display: inline-block; margin-bottom: 16px;">
+          <img id="mobile-qr-image" src="" alt="QR Mobile" style="width: 176px; height: 176px; display: block;" />
         </div>
 
-        <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem; text-align: left; font-size: 0.78rem;">
-          <div style="color: var(--text-dim); margin-bottom: 2px;">Tautan Langsung di Browser HP:</div>
-          <a id="mobile-direct-link" href="/mobile.html" target="_blank" class="font-mono" style="color: #38bdf8; word-break: break-all; text-decoration: none; font-weight: 700;">
+        <div style="background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; text-align: left; font-size: 13px;">
+          <div style="color: var(--text-dim); margin-bottom: 4px;">Tautan langsung</div>
+          <a id="mobile-direct-link" href="/mobile.html" target="_blank" class="font-mono" style="color: var(--cyan); word-break: break-all; text-decoration: none;">
             http://localhost:3000/mobile.html
           </a>
         </div>
 
-        <div style="margin-top: 1rem; font-size: 0.75rem; color: #a7f3d0; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-sm); padding: 0.5rem;">
-          ✨ <em>Tips:</em> Di smartphone, Anda dapat menekan menu <strong>"Tambahkan ke Layar Utama (Add to Home Screen)"</strong> agar terpasang seperti aplikasi Android/iOS native!
+        <div style="margin-top: 12px; font-size: 12px; color: var(--text-muted); background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; text-align: left;">
+          Pilih menu Tambahkan ke Layar Utama pada browser ponsel untuk memasang ikon aplikasi
         </div>
       </div>
       <div class="modal-footer" style="justify-content: space-between;">
-        <a href="/mobile.html" target="_blank" class="btn btn-outline" style="font-size: 0.8rem;">
-          ↗️ Buka Tab Mobile
+        <a href="/mobile.html" target="_blank" class="btn btn-outline">
+          Buka tab mobile
         </a>
         <button type="button" class="btn btn-primary" onclick="closeMobileQrModal()">Tutup</button>
       </div>
@@ -1025,8 +1067,11 @@
   </div>
 
   <!-- Scripts -->
+  <script src="/js/icons.js"></script>
   <script src="/js/audio.js"></script>
   <script src="/js/socket-client.js"></script>
+  <script src="/js/google-auth.js"></script>
+  <script src="/js/assistant.js"></script>
   <script src="/js/kiosk.js"></script>
   <script src="/js/tracking.js"></script>
   <script src="/js/petugas.js"></script>
@@ -1034,21 +1079,41 @@
   <script src="/js/app.js"></script>
 
   <script>
-    function openMobileQrModal() {
+    let cachedLanOrigin = null;
+    async function resolveMobileOrigin() {
+      const host = window.location.hostname;
+      if (host !== 'localhost' && host !== '127.0.0.1') {
+        return window.location.origin;
+      }
+      if (cachedLanOrigin) return cachedLanOrigin;
+      try {
+        const res = await fetch('/api/network-info');
+        if (res.ok) {
+          const info = await res.json();
+          if (info.primaryIp) {
+            cachedLanOrigin = `${window.location.protocol}//${info.primaryIp}:${window.location.port || info.port || 3000}`;
+            return cachedLanOrigin;
+          }
+        }
+      } catch (e) {}
+      return window.location.origin;
+    }
+
+    async function openMobileQrModal() {
       const modal = document.getElementById('mobile-qr-modal');
       const img = document.getElementById('mobile-qr-image');
       const link = document.getElementById('mobile-direct-link');
-      
-      // Determine local network IP if accessible or origin
-      const mobileUrl = window.location.origin + '/mobile.html';
-      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(mobileUrl)}`;
-      
+
+      if (modal) modal.classList.add('active');
+      const baseOrigin = await resolveMobileOrigin();
+      const mobileUrl = baseOrigin + '/mobile.html';
+      const qrApiUrl = `/api/qr?size=220&data=${encodeURIComponent(mobileUrl)}`;
+
       if (img) img.src = qrApiUrl;
       if (link) {
         link.href = mobileUrl;
         link.textContent = mobileUrl;
       }
-      if (modal) modal.classList.add('active');
     }
 
     function closeMobileQrModal() {

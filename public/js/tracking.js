@@ -109,7 +109,7 @@ const TrackingModule = {
           window.audioEngine.playAlertBeep();
         }
         if (window.app) {
-          window.app.showToast(`Peringatan: Tinggal ${data.waitingAhead} antrean di depan Anda! Mohon bersiap.`, 'warning');
+          window.app.showToast(`Tinggal ${data.waitingAhead} antrean di depan Anda`, 'warning');
         }
       }
     } else if (data.ticket.status === 'calling' || data.ticket.status === 'serving') {
@@ -133,12 +133,13 @@ const TrackingModule = {
     const container = document.getElementById('tracking-result-card');
     if (!container) return;
 
+    const searchSvg = window.uiIcon ? window.uiIcon('search', 24) : '';
     container.innerHTML = `
-      <div style="text-align: center; padding: 2.5rem 1rem;">
-        <div style="font-size: 3rem; margin-bottom: 0.75rem;">🔍</div>
-        <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 0.5rem;">Nomor Antrean Tidak Ditemukan</h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); max-width: 320px; margin: 0 auto;">
-          Pastikan format kode tiket sesuai (contoh: <strong>A-001</strong>). Periksa kembali struk tiket Anda.
+      <div style="text-align: center; padding: 32px 16px;">
+        <div style="color: var(--text-dim); margin-bottom: 12px;">${searchSvg}</div>
+        <h3 style="font-size: 16px; font-weight: 500; color: var(--text-main); margin-bottom: 8px;">Nomor antrean tidak ditemukan</h3>
+        <p style="font-size: 13px; color: var(--text-muted); max-width: 320px; margin: 0 auto;">
+          Pastikan format kode tiket sesuai (contoh A-001) dan periksa kembali struk Anda.
         </p>
       </div>
     `;
@@ -152,94 +153,99 @@ const TrackingModule = {
     const container = document.getElementById('tracking-result-card');
     if (!container) return;
 
-    const { ticket, service, waitingAhead, position, estimatedWaitMinutes, currentCalling } = data;
+    const { ticket, service, waitingAhead, position, estimatedWaitMinutes, waitPrediction, currentCalling } = data;
+    const waitRangeNote = waitPrediction
+      ? `${waitPrediction.rangeMinutes.min}-${waitPrediction.rangeMinutes.max} mnt · ${waitPrediction.activeCountersCount} loket aktif`
+      : '';
     const cancelBtn = document.getElementById('btn-cancel-my-ticket');
 
     let statusBadgeHtml = '';
     let statusNoticeHtml = '';
     let isCancellable = ticket.status === 'waiting';
 
+    const bellSvg = window.uiIcon ? window.uiIcon('bell', 18) : '';
+
     if (ticket.status === 'waiting') {
-      statusBadgeHtml = `<span class="badge badge-waiting">⏳ Menunggu Antrean</span>`;
+      statusBadgeHtml = `<span class="badge badge-waiting">Menunggu</span>`;
 
       if (waitingAhead <= 2) {
         statusNoticeHtml = `
-          <div style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--amber); border-radius: var(--radius-md); padding: 0.85rem; margin-top: 1rem; display: flex; align-items: center; gap: 0.75rem;">
-            <span style="font-size: 1.5rem;">🔔</span>
+          <div style="background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: var(--radius-md); padding: 12px; margin-top: 16px; display: flex; align-items: flex-start; gap: 10px;">
+            <span style="color: var(--amber); display: inline-flex; margin-top: 2px;">${bellSvg}</span>
             <div>
-              <strong style="color: #fbbf24; font-size: 0.9rem; display: block;">GILIRAN ANDA SEBENTAR LAGI!</strong>
-              <span style="font-size: 0.8rem; color: #fde68a;">Harap mendekat ke area loket pelayanan.</span>
+              <div style="color: var(--amber); font-size: 13px; font-weight: 500;">Giliran Anda sebentar lagi</div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Harap mendekat ke area loket pelayanan</div>
             </div>
           </div>
         `;
       }
     } else if (ticket.status === 'calling') {
-      statusBadgeHtml = `<span class="badge badge-calling">📢 SEDANG DIPANGGIL</span>`;
+      statusBadgeHtml = `<span class="badge badge-calling"><span class="live-dot"></span><span>Sedang dipanggil</span></span>`;
       statusNoticeHtml = `
-        <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(6, 78, 59, 0.5)); border: 2px solid #10b981; border-radius: var(--radius-lg); padding: 1.25rem; margin-top: 1rem; text-align: center; animation: pulseGlow 1.5s infinite;">
-          <div style="font-size: 1.8rem; margin-bottom: 0.25rem;">🎉</div>
-          <strong style="color: #34d399; font-size: 1.15rem; display: block;">GILIRAN ANDA SEKARANG!</strong>
-          <p style="font-size: 1rem; color: #fff; margin-top: 0.25rem;">
-            Segera menuju ke: <strong style="color: #38bdf8; font-size: 1.3rem;">${ticket.counterName || 'Loket Pelayanan'}</strong>
+        <div style="background: var(--emerald-bg); border: 1px solid var(--emerald-border); border-radius: var(--radius-lg); padding: 16px; margin-top: 16px; text-align: center;">
+          <div style="color: var(--emerald); font-size: 15px; font-weight: 500; margin-bottom: 4px;">Giliran Anda sekarang</div>
+          <p style="font-size: 14px; color: var(--text-main);">
+            Menuju ke <strong style="color: var(--emerald); font-weight: 600;">${ticket.counterName || 'Loket pelayanan'}</strong>
           </p>
-          <span style="font-size: 0.75rem; color: #a7f3d0;">Petugas: ${ticket.staffName || 'Petugas'}</span>
+          <span style="font-size: 12px; color: var(--text-muted); display: block; margin-top: 4px;">Petugas: ${ticket.staffName || 'Petugas'}</span>
         </div>
       `;
     } else if (ticket.status === 'completed') {
-      statusBadgeHtml = `<span class="badge badge-completed">✅ Selesai Dilayani</span>`;
+      statusBadgeHtml = `<span class="badge badge-completed">Selesai dilayani</span>`;
       statusNoticeHtml = `
-        <div style="background: rgba(99, 102, 241, 0.15); border: 1px solid var(--indigo); border-radius: var(--radius-md); padding: 0.85rem; margin-top: 1rem; text-align: center;">
-          <strong style="color: #818cf8; font-size: 0.9rem;">Pelayanan Anda Telah Selesai</strong>
-          <p style="font-size: 0.78rem; color: #cbd5e1; margin-top: 2px;">Terima kasih telah menggunakan sistem antrean kami.</p>
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; margin-top: 16px; text-align: center;">
+          <div style="color: var(--text-main); font-size: 13px; font-weight: 500;">Pelayanan selesai</div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Terima kasih telah menggunakan layanan SIANTRI</p>
         </div>
       `;
     } else if (ticket.status === 'skipped') {
-      statusBadgeHtml = `<span class="badge badge-skipped">⏭️ Nomor Dilewati</span>`;
+      statusBadgeHtml = `<span class="badge badge-skipped">Dilewati</span>`;
       statusNoticeHtml = `
-        <div style="background: rgba(244, 63, 94, 0.15); border: 1px solid var(--rose); border-radius: var(--radius-md); padding: 0.85rem; margin-top: 1rem; text-align: center;">
-          <strong style="color: #fb7185; font-size: 0.9rem;">Nomor Anda Telah Dilewati</strong>
-          <p style="font-size: 0.78rem; color: #fecdd3; margin-top: 2px;">Silakan melapor ke meja informasi untuk konfirmasi panggilan ulang.</p>
+        <div style="background: var(--rose-bg); border: 1px solid var(--rose-border); border-radius: var(--radius-md); padding: 12px; margin-top: 16px; text-align: center;">
+          <div style="color: var(--rose); font-size: 13px; font-weight: 500;">Nomor antrean dilewati</div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Hubungi meja informasi untuk konfirmasi panggilan ulang</p>
         </div>
       `;
     } else if (ticket.status === 'cancelled') {
-      statusBadgeHtml = `<span class="badge badge-cancelled">❌ Antrean Dibatalkan</span>`;
+      statusBadgeHtml = `<span class="badge badge-cancelled">Dibatalkan</span>`;
     }
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-strong);">
         <div>
-          <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Layanan</span>
-          <h3 style="font-size: 1.15rem; color: #fff;">${ticket.serviceName}</h3>
-          <span style="font-size: 0.8rem; color: var(--text-dim);">Pemohon: ${ticket.customerName || '-'}</span>
+          <span style="font-size: 12px; color: var(--text-dim);">Layanan</span>
+          <h3 style="font-size: 15px; font-weight: 500; color: var(--text-main); margin-top: 2px;">${ticket.serviceName}</h3>
+          <span style="font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px;">Pemohon: ${ticket.customerName || '-'}</span>
         </div>
         <div>${statusBadgeHtml}</div>
       </div>
 
-      <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; text-align: center; margin-bottom: 1rem;">
-        <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Nomor Tiket Anda</span>
-        <div class="font-mono" style="font-size: 3.5rem; font-weight: 900; color: #fff; line-height: 1.1; margin: 0.3rem 0; letter-spacing: -0.02em;">
+      <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 20px; text-align: center; margin-bottom: 16px;">
+        <span style="font-size: 12px; color: var(--text-dim);">Nomor tiket</span>
+        <div class="font-mono" style="font-size: 48px; font-weight: 600; color: var(--text-main); line-height: 1.05; margin: 8px 0;">
           ${ticket.ticketCode}
         </div>
-        <span style="font-size: 0.78rem; color: var(--text-dim);">
-          Diambil pada: ${new Date(ticket.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB
+        <span class="font-mono" style="font-size: 12px; color: var(--text-dim);">
+          Diambil pukul ${new Date(ticket.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB
         </span>
       </div>
 
       ${ticket.status === 'waiting' ? `
-        <div class="grid-2" style="margin-bottom: 1rem;">
-          <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; text-align: center;">
-            <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">Orang di Depan Anda</span>
-            <strong class="font-mono" style="font-size: 1.75rem; color: var(--amber);">${waitingAhead} Orang</strong>
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; text-align: center;">
+            <span style="font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px;">Di depan Anda</span>
+            <span class="font-mono" style="font-size: 22px; font-weight: 500; color: var(--amber);">${waitingAhead} orang</span>
           </div>
-          <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; text-align: center;">
-            <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">Estimasi Waktu Tunggu</span>
-            <strong class="font-mono" style="font-size: 1.75rem; color: var(--cyan);">~${estimatedWaitMinutes} Mnt</strong>
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; text-align: center;">
+            <span style="font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px;">Prediksi tunggu</span>
+            <span class="font-mono" style="font-size: 22px; font-weight: 500; color: var(--cyan);">~${estimatedWaitMinutes} mnt</span>
+            ${waitRangeNote ? `<span class="font-mono" style="font-size: 11px; color: var(--text-dim); display: block; margin-top: 4px;">${waitRangeNote}</span>` : ''}
           </div>
         </div>
 
-        <div style="background: rgba(0,0,0,0.2); border-radius: var(--radius-md); padding: 0.75rem 1rem; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color);">
-          <span style="color: var(--text-muted);">Sedang Dipanggil di Layanan Ini:</span>
-          <strong class="font-mono" style="color: #38bdf8; font-size: 1rem;">${currentCalling}</strong>
+        <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: 10px 12px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color);">
+          <span style="color: var(--text-muted);">Sedang dipanggil</span>
+          <span class="font-mono" style="color: var(--text-main); font-size: 14px; font-weight: 500;">${currentCalling}</span>
         </div>
       ` : ''}
 
@@ -257,7 +263,7 @@ const TrackingModule = {
     if (!this.currentData || !this.currentData.ticket) return;
 
     const ticketCode = this.currentData.ticket.ticketCode;
-    const ok = confirm(`Apakah Anda yakin ingin MEMBATALKAN nomor antrean ${ticketCode}? Tindakan ini tidak dapat diulang.`);
+    const ok = confirm(`Batalkan nomor antrean ${ticketCode}? Tindakan ini tidak dapat diulang.`);
     if (!ok) return;
 
     this.executeCancelTicket();

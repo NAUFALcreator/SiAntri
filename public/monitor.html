@@ -12,17 +12,18 @@
 
   <!-- Sound unlock banner -->
   <div id="sound-banner" class="sound-alert-banner" style="cursor: pointer;">
-    <span>🔔 Klik di sini untuk mengaktifkan Suara Panggilan & Bell Chime Otomatis</span>
-    <span class="badge" style="background: rgba(255,255,255,0.2); color: #fff;">Aktifkan Suara</span>
+    <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    <span>Klik di sini untuk mengaktifkan suara panggilan dan bel otomatis</span>
+    <span class="badge" style="background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-strong);">Aktifkan suara</span>
   </div>
 
   <!-- Monitor Header -->
   <header class="monitor-header">
     <div class="monitor-brand">
-      <div class="monitor-logo">🏛️</div>
+      <div class="monitor-logo">S</div>
       <div class="monitor-title">
-        <h1 id="mon-inst-name">KANTOR PELAYANAN TERPADU</h1>
-        <p id="mon-inst-addr">Pusat Layanan Administrasi & Perizinan Publik</p>
+        <h1 id="mon-inst-name">Kantor Pelayanan Terpadu</h1>
+        <p id="mon-inst-addr">Pusat layanan administrasi dan perizinan publik</p>
       </div>
     </div>
     <div class="monitor-clock-card">
@@ -33,33 +34,36 @@
 
   <!-- Main Monitor Body -->
   <main class="monitor-main">
-    <!-- Left Hero Calling Box -->
     <div class="active-call-container">
       <div id="calling-hero" class="calling-hero-card">
-        <span class="call-badge-tag">SEDANG DIPANGGIL</span>
+        <span class="call-badge-tag">
+          <span class="live-dot"></span>
+          <span>Sedang dipanggil</span>
+        </span>
         <div id="calling-num" class="calling-number">---</div>
-        <div id="calling-service" class="calling-service-name">Menunggu Panggilan Berikutnya...</div>
+        <div id="calling-service" class="calling-service-name">Menunggu panggilan berikutnya</div>
         <div class="calling-counter-banner">
-          <span class="counter-dest-label">MENUJU KE:</span>
-          <span id="calling-counter" class="counter-dest-name">LOKET</span>
+          <span class="counter-dest-label">Menuju ke</span>
+          <span id="calling-counter" class="counter-dest-name">Loket</span>
         </div>
       </div>
 
-      <!-- History Strip -->
       <div class="recent-history-section">
         <div class="history-strip-title">
-          <span>📋 Riwayat Panggilan Terakhir</span>
-          <span style="font-size: 0.75rem; color: var(--text-dim);">Auto-refresh</span>
+          <span>Riwayat panggilan terakhir</span>
+          <span style="font-size: 12px; color: var(--text-dim); font-weight: 400;">Pembaruan otomatis</span>
         </div>
         <div id="history-chips" class="history-chips-grid"></div>
       </div>
     </div>
 
-    <!-- Right Multi-Counters Grid -->
     <div class="counters-grid-container">
       <div class="section-headline">
-        <span>🏛️ Status Seluruh Loket Pelayanan</span>
-        <span class="badge badge-completed">Aktif & Siap Melayani</span>
+        <span>Status loket pelayanan</span>
+        <span class="badge" style="background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border-color);">
+          <span class="live-dot"></span>
+          <span>Aktif</span>
+        </span>
       </div>
       <div id="counters-list" class="counters-monitor-list"></div>
     </div>
@@ -67,18 +71,18 @@
 
   <!-- Footer Running Text -->
   <footer class="monitor-footer">
-    <div class="marquee-badge">INFORMASI</div>
+    <div class="marquee-badge">Informasi</div>
     <div class="marquee-container">
       <div id="running-text" class="marquee-content">
-        Selamat datang di Sistem Antrean Terpadu. Mohon perhatikan nomor antrean dan loket pelayanan Anda.
+        Selamat datang di Sistem Antrean Terpadu. Perhatikan nomor antrean dan loket pelayanan Anda.
       </div>
     </div>
   </footer>
 
+  <script src="/js/icons.js"></script>
   <script src="/js/audio.js"></script>
   <script src="/js/socket-client.js"></script>
   <script>
-    // Sound Unlock
     const soundBanner = document.getElementById('sound-banner');
     if (soundBanner) {
       soundBanner.onclick = () => {
@@ -87,7 +91,6 @@
       };
     }
 
-    // Live Clock
     function updateClock() {
       const now = new Date();
       document.getElementById('mon-time').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -96,7 +99,6 @@
     updateClock();
     setInterval(updateClock, 1000);
 
-    // Render Monitor State
     function renderState(state) {
       if (!state) return;
 
@@ -107,6 +109,7 @@
         if (window.audioEngine) {
           if (state.settings.voiceSpeed) window.audioEngine.voiceRate = Number(state.settings.voiceSpeed);
           if (state.settings.voicePitch) window.audioEngine.voicePitch = Number(state.settings.voicePitch);
+          if (state.settings.smartVoiceStyle) window.audioEngine.voiceStyle = state.settings.smartVoiceStyle;
           window.audioEngine.chimeEnabled = state.settings.chimeSound !== false;
         }
       }
@@ -123,16 +126,15 @@
         hero.classList.add('calling-pulse');
       } else {
         numEl.textContent = '---';
-        srvEl.textContent = 'Menunggu Panggilan Berikutnya...';
-        cntEl.textContent = 'LOKET';
+        srvEl.textContent = 'Menunggu panggilan berikutnya';
+        cntEl.textContent = 'Loket';
         hero.classList.remove('calling-pulse');
       }
 
-      // History
       const histEl = document.getElementById('history-chips');
       const hist = state.history || [];
       if (hist.length === 0) {
-        histEl.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); font-size: 0.8rem; padding: 0.5rem;">Belum ada riwayat panggilan</div>`;
+        histEl.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); font-size: 13px; padding: 8px;">Belum ada riwayat panggilan</div>`;
       } else {
         histEl.innerHTML = hist.slice(0, 4).map(h => `
           <div class="history-chip">
@@ -142,7 +144,6 @@
         `).join('');
       }
 
-      // Counters List
       const cntListEl = document.getElementById('counters-list');
       if (state.counters) {
         cntListEl.innerHTML = state.counters.map(c => `
@@ -162,16 +163,18 @@
       }
     }
 
-    // Connect socket
     window.socketManager.on('monitor_state', (state) => {
       renderState(state);
     });
 
     window.socketManager.on('ticket_called', (data) => {
-      window.audioEngine.announceCall(data.ticket.ticketCode, data.counter ? data.counter.name : 'Loket Pelayanan');
+      window.audioEngine.announceCall(
+        data.ticket.ticketCode,
+        data.counter ? data.counter.name : 'Loket Pelayanan',
+        { isRecall: data.isRecall, serviceName: data.ticket.serviceName }
+      );
     });
 
-    // Initial load
     fetch('/api/monitor').then(r => r.json()).then(renderState);
   </script>
 </body>

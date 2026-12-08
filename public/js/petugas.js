@@ -197,8 +197,8 @@ const PetugasModule = {
 
       if (codeEl) codeEl.textContent = this.activeTicket.ticketCode;
       if (srvEl) srvEl.textContent = this.activeTicket.serviceName;
-      if (custEl) custEl.textContent = this.activeTicket.customerName || 'Pelanggan Umum';
-      if (phoneEl) phoneEl.textContent = this.activeTicket.customerPhone ? `📞 ${this.activeTicket.customerPhone}` : 'No Telp: -';
+      if (custEl) custEl.textContent = this.activeTicket.customerName || 'Pelanggan umum';
+      if (phoneEl) phoneEl.textContent = this.activeTicket.customerPhone ? `Telepon: ${this.activeTicket.customerPhone}` : 'Telepon: -';
 
       if (btnRecall) btnRecall.disabled = false;
       if (btnSkip) btnSkip.disabled = false;
@@ -226,33 +226,32 @@ const PetugasModule = {
       const eligible = allWaiting.filter(t => cnt.serviceIds.includes(t.serviceId));
 
       const countBadge = document.getElementById('petugas-waiting-count');
-      if (countBadge) countBadge.textContent = `${eligible.length} Menunggu`;
+      if (countBadge) countBadge.textContent = `${eligible.length} menunggu`;
 
       const listEl = document.getElementById('petugas-waiting-list');
       if (!listEl) return;
 
       if (eligible.length === 0) {
         listEl.innerHTML = `
-          <div style="text-align: center; padding: 2rem 1rem; color: var(--text-dim);">
-            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎉</div>
-            <p style="font-size: 0.85rem;">Tidak ada antrean menunggu untuk loket ini</p>
+          <div style="text-align: center; padding: 32px 16px; color: var(--text-dim);">
+            <p style="font-size: 13px;">Tidak ada antrean menunggu untuk loket ini</p>
           </div>
         `;
         return;
       }
 
       listEl.innerHTML = eligible.map((t, idx) => `
-        <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
-          <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <span class="font-mono" style="background: rgba(79, 70, 229, 0.2); color: #818cf8; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;">
+        <div style="background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="font-mono" style="background: var(--bg-raised); color: var(--text-muted); border: 1px solid var(--border-color); width: 32px; height: 32px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 12px;">
               #${idx + 1}
             </span>
             <div>
-              <strong class="font-mono" style="color: #fff; font-size: 1.1rem; display: block;">${t.ticketCode}</strong>
-              <span style="font-size: 0.75rem; color: var(--text-muted);">${t.customerName || t.serviceName}</span>
+              <div class="font-mono" style="color: var(--text-main); font-size: 15px; font-weight: 500;">${t.ticketCode}</div>
+              <span style="font-size: 12px; color: var(--text-dim);">${t.customerName || t.serviceName}</span>
             </div>
           </div>
-          <span style="font-size: 0.75rem; color: var(--text-dim);">
+          <span class="font-mono" style="font-size: 12px; color: var(--text-dim);">
             ${new Date(t.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
@@ -273,7 +272,7 @@ const PetugasModule = {
       const served = tickets.filter(t => t.status === 'completed');
 
       const countEl = document.getElementById('petugas-today-served-count');
-      if (countEl) countEl.textContent = `${served.length} Dilayani`;
+      if (countEl) countEl.textContent = `${served.length} dilayani`;
 
       const historyList = document.getElementById('petugas-counter-history-table');
       if (!historyList) return;
@@ -325,7 +324,7 @@ const PetugasModule = {
 
   async callNext() {
     if (!this.currentCounterId) {
-      alert("Pilih loket terlebih dahulu!");
+      alert("Pilih loket terlebih dahulu");
       return;
     }
 
@@ -356,7 +355,7 @@ const PetugasModule = {
       this.loadWaitingQueue();
       this.loadTodayCounterHistory();
 
-      if (window.app) window.app.showToast(`Memanggil ${data.ticket.ticketCode}...`, 'success');
+      if (window.app) window.app.showToast(`Memanggil ${data.ticket.ticketCode}`, 'success');
     } catch (e) {
       alert(`Error: ${e.message}`);
     }
@@ -375,7 +374,7 @@ const PetugasModule = {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Gagal panggil ulang');
 
-      if (window.app) window.app.showToast(`Memanggil ulang ${this.activeTicket.ticketCode}...`, 'info');
+      if (window.app) window.app.showToast(`Memanggil ulang ${this.activeTicket.ticketCode}`, 'info');
     } catch (e) {
       alert(`Error: ${e.message}`);
     }
@@ -438,7 +437,7 @@ const PetugasModule = {
       this.loadWaitingQueue();
       this.loadTodayCounterHistory();
 
-      if (window.app) window.app.showToast('Pelayanan berhasil diselesaikan!', 'success');
+      if (window.app) window.app.showToast('Pelayanan selesai', 'success');
     } catch (e) {
       alert(`Error: ${e.message}`);
     }

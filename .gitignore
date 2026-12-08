@@ -1,0 +1,11 @@
+
+node_modules/
+.agents/
+.vscode/
+.env
+**/build/
+**/.dart_tool/
+**/.gradle/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/GeneratedPluginRegistrant.*

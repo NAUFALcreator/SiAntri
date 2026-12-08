@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const supabaseAdapter = require('./supabaseAdapter');
+const aiEngine = require('../ai/aiEngine');
 
 function getLocalDateString(dateObj = new Date()) {
   const y = dateObj.getFullYear();
@@ -24,7 +25,9 @@ const defaultData = {
     lastResetDate: getLocalDateString(),
     voiceSpeed: 1.0,
     voicePitch: 1.0,
-    chimeSound: true
+    chimeSound: true,
+    smartVoiceStyle: "informatif",
+    autoSmartRouting: false
   },
   services: [
     {
@@ -103,6 +106,7 @@ const defaultData = {
       id: "usr-1",
       username: "admin",
       password: "admin123", // in production use bcrypt, for assignment clear mock is best
+      email: "admin@gmail.com",
       name: "Administrator Utama",
       role: "admin", // admin, staff
       assignedCounterId: null
@@ -111,6 +115,7 @@ const defaultData = {
       id: "usr-2",
       username: "petugas1",
       password: "petugas123",
+      email: "petugas1@gmail.com",
       name: "Ahmad Fauzi",
       role: "staff",
       assignedCounterId: "cnt-1"
@@ -119,6 +124,7 @@ const defaultData = {
       id: "usr-3",
       username: "petugas2",
       password: "petugas123",
+      email: "petugas2@gmail.com",
       name: "Siti Rahma",
       role: "staff",
       assignedCounterId: "cnt-2"
@@ -127,6 +133,7 @@ const defaultData = {
       id: "usr-4",
       username: "petugas3",
       password: "petugas123",
+      email: "petugas3@gmail.com",
       name: "Budi Santoso",
       role: "staff",
       assignedCounterId: "cnt-3"
@@ -135,6 +142,7 @@ const defaultData = {
       id: "usr-5",
       username: "petugas4",
       password: "petugas123",
+      email: "petugas4@gmail.com",
       name: "Dewi Lestari",
       role: "staff",
       assignedCounterId: "cnt-4"
@@ -353,6 +361,13 @@ class Database {
         if (!this.data.services) this.data.services = defaultData.services;
         if (!this.data.counters) this.data.counters = defaultData.counters;
         if (!this.data.users) this.data.users = defaultData.users;
+        // Backfill default emails on legacy users if missing
+        this.data.users.forEach(u => {
+          if (u.email === undefined) {
+            const def = defaultData.users.find(d => d.id === u.id || d.username === u.username);
+            u.email = def ? def.email : '';
+          }
+        });
         if (!this.data.tickets) this.data.tickets = [];
         if (!this.data.callingHistory) this.data.callingHistory = [];
       } catch (err) {
@@ -617,12 +632,22 @@ class Database {
     return safeUser;
   }
 
+  findUserByEmail(email) {
+    if (!email) return null;
+    const target = email.toLowerCase().trim();
+    const user = this.data.users.find(u => u.email && u.email.toLowerCase().trim() === target);
+    if (!user) return null;
+    const { password: _, ...safeUser } = user;
+    return safeUser;
+  }
+
   addUser(userData) {
     const id = `usr-${Date.now()}`;
     const newUser = {
       id,
       username: userData.username.trim(),
       password: userData.password || '123456',
+      email: userData.email ? userData.email.toLowerCase().trim() : '',
       name: userData.name.trim(),
       role: userData.role || 'staff',
       assignedCounterId: userData.assignedCounterId || null
@@ -645,7 +670,11 @@ class Database {
     const idx = this.data.users.findIndex(u => u.id === id);
     if (idx === -1) return null;
     const prevCounterId = this.data.users[idx].assignedCounterId;
-    this.data.users[idx] = { ...this.data.users[idx], ...updates };
+    const normalized = { ...updates };
+    if (typeof normalized.email === 'string') {
+      normalized.email = normalized.email.toLowerCase().trim();
+    }
+    this.data.users[idx] = { ...this.data.users[idx], ...normalized };
     const nextCounterId = this.data.users[idx].assignedCounterId;
 
     if (updates.assignedCounterId !== undefined && prevCounterId !== nextCounterId) {
@@ -721,7 +750,7 @@ class Database {
   }
 
   // Customer registers for a ticket
-  createTicket({ serviceId, customerName, customerPhone }) {
+  createTicket({ serviceId, customerName, customerPhone, customerEmail }) {
     const today = getLocalDateString();
     const service = this.getServiceById(serviceId);
     if (!service) throw new Error("Layanan tidak ditemukan");
@@ -743,12 +772,20 @@ class Database {
     const ticketCode = `${service.code}-${String(nextNumber).padStart(3, '0')}`;
     const id = `tkt-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
-    // Calculate queue position & estimated wait time
+    // Calculate queue position & dynamic AI estimated wait time
     const waitingBefore = this.data.tickets.filter(
       t => t.date === today && t.serviceId === serviceId && (t.status === 'waiting' || t.status === 'calling')
     ).length;
 
-    const estimatedWaitMinutes = waitingBefore * service.avgDuration;
+    const waitingOnlyBefore = this.data.tickets.filter(
+      t => t.date === today && t.serviceId === serviceId && t.status === 'waiting'
+    ).length;
+
+    const prediction = aiEngine.predictServiceWait(this.data, serviceId, {
+      today,
+      waitingAhead: waitingOnlyBefore
+    });
+    const estimatedWaitMinutes = prediction ? prediction.estimatedWaitMinutes : waitingBefore * service.avgDuration;
 
     const newTicket = {
       id,
@@ -759,6 +796,7 @@ class Database {
       serviceName: service.name,
       customerName: customerName ? customerName.trim() : `Pelanggan ${ticketCode}`,
       customerPhone: customerPhone ? customerPhone.trim() : '',
+      customerEmail: customerEmail ? customerEmail.toLowerCase().trim() : '',
       date: today,
       createdAt: new Date().toISOString(),
       callTime: null,
@@ -779,7 +817,8 @@ class Database {
       ticket: newTicket,
       position: waitingBefore + 1,
       waitingAhead: waitingBefore,
-      estimatedWaitMinutes
+      estimatedWaitMinutes,
+      waitPrediction: prediction
     };
   }
 
@@ -801,7 +840,12 @@ class Database {
       ).length;
     }
 
-    const estimatedWaitMinutes = ticket.status === 'waiting' ? waitingAhead * avgDuration : 0;
+    const prediction = ticket.status === 'waiting'
+      ? aiEngine.predictServiceWait(this.data, ticket.serviceId, { today: ticket.date, waitingAhead })
+      : null;
+    const estimatedWaitMinutes = ticket.status === 'waiting'
+      ? (prediction ? prediction.estimatedWaitMinutes : waitingAhead * avgDuration)
+      : 0;
 
     // Currently calling ticket in same service
     const currentCalling = this.data.tickets.find(
@@ -814,6 +858,7 @@ class Database {
       waitingAhead,
       position: waitingAhead + 1,
       estimatedWaitMinutes,
+      waitPrediction: prediction,
       currentCalling: currentCalling ? currentCalling.ticketCode : '-'
     };
   }
@@ -866,14 +911,24 @@ class Database {
            counter.serviceIds.includes(t.serviceId)
     ).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
-    if (eligibleTickets.length === 0) {
+    let nextTicket = eligibleTickets[0];
+    let smartRouted = false;
+
+    if (!nextTicket && this.data.settings.autoSmartRouting) {
+      const overflow = aiEngine.findBestOverflowTicket(this.data, counter, today);
+      if (overflow) {
+        nextTicket = overflow.ticket;
+        smartRouted = true;
+      }
+    }
+
+    if (!nextTicket) {
       counter.currentTicketId = null;
       this.saveData();
       supabaseAdapter.saveCounter(counter);
       return { success: false, message: "Tidak ada antrean yang menunggu untuk loket ini" };
     }
 
-    const nextTicket = eligibleTickets[0];
     const staff = this.data.users.find(u => u.id === staffId);
 
     const now = new Date().toISOString();
@@ -883,6 +938,9 @@ class Database {
     nextTicket.counterName = counter.name;
     nextTicket.staffId = staff ? staff.id : null;
     nextTicket.staffName = staff ? staff.name : 'Petugas';
+    if (smartRouted) {
+      nextTicket.notes = nextTicket.notes || 'Dialihkan otomatis oleh Smart Queue Routing';
+    }
 
     counter.currentTicketId = nextTicket.id;
     counter.status = 'active';

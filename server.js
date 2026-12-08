@@ -3,8 +3,38 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const QRCode = require('qrcode');
 const db = require('./database/db');
 const supabaseClient = require('./database/supabaseClient');
+const aiEngine = require('./ai/aiEngine');
+
+function updateEnvFile(updates) {
+  const envPath = path.join(__dirname, '.env');
+  const map = new Map();
+  if (fs.existsSync(envPath)) {
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx > 0) {
+        map.set(trimmed.slice(0, eqIdx).trim(), trimmed.slice(eqIdx + 1));
+      }
+    }
+  }
+  if (!map.has('PORT')) map.set('PORT', String(PORT));
+  for (const [k, v] of Object.entries(updates)) {
+    if (v === null || v === undefined || v === '') {
+      map.delete(k);
+    } else {
+      map.set(k, String(v).trim());
+    }
+  }
+  const content = Array.from(map.entries()).map(([k, v]) => `${k}=${v}`).join('\n') + '\n';
+  fs.writeFileSync(envPath, content, 'utf8');
+}
 
 const IS_VERCEL = !!process.env.VERCEL;
 
@@ -117,13 +147,13 @@ app.post('/api/supabase/config', async (req, res) => {
       return res.status(400).json({ error: "URL dan Key Supabase wajib diisi" });
     }
 
-    // Write to .env
-    const envContent = `PORT=${PORT}\nSUPABASE_URL=${supabaseUrl.trim()}\nSUPABASE_KEY=${supabaseKey.trim()}\n`;
     if (IS_VERCEL) {
       return res.status(400).json({ error: "Di Vercel, isi SUPABASE_URL & SUPABASE_KEY lewat Project Settings > Environment Variables, lalu redeploy." });
     }
-    const envPath = path.join(__dirname, '.env');
-    require('fs').writeFileSync(envPath, envContent, 'utf8');
+    updateEnvFile({
+      SUPABASE_URL: supabaseUrl.trim(),
+      SUPABASE_KEY: supabaseKey.trim()
+    });
 
     // Reload environment & reconfigure Supabase client immediately
     supabaseClient.reconfigure(supabaseUrl.trim(), supabaseKey.trim());
@@ -238,15 +268,115 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ success: true, user });
 });
 
+// Google / Gmail OAuth Config & Sign-In
+app.get('/api/auth/google/config', (req, res) => {
+  const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+  const isReal = Boolean(clientId && !clientId.includes('your-google-client-id'));
+  res.json({
+    configured: isReal,
+    clientId: isReal ? clientId : ''
+  });
+});
+
+app.post('/api/auth/google/config', (req, res) => {
+  try {
+    const clientId = String(req.body?.clientId || '').trim();
+    if (IS_VERCEL) {
+      return res.status(400).json({ error: 'Di Vercel, isi GOOGLE_CLIENT_ID melalui Project Settings > Environment Variables, lalu redeploy.' });
+    }
+    updateEnvFile({ GOOGLE_CLIENT_ID: clientId });
+    process.env.GOOGLE_CLIENT_ID = clientId;
+    res.json({
+      success: true,
+      configured: Boolean(clientId),
+      message: clientId
+        ? 'Google Client ID disimpan ke .env'
+        : 'Google Client ID dikosongkan, kembali ke mode demo'
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  try {
+    const { credential, mode = 'customer', demoEmail, demoName } = req.body || {};
+    const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    const isRealGoogle = Boolean(configuredClientId && !configuredClientId.includes('your-google-client-id'));
+
+    let email = '';
+    let name = '';
+    let picture = '';
+
+    if (isRealGoogle) {
+      if (!credential) {
+        return res.status(400).json({ error: 'Token Google tidak disertakan' });
+      }
+      const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      if (!verifyRes.ok) {
+        return res.status(401).json({ error: 'Token Google tidak valid atau kedaluwarsa' });
+      }
+      const payload = await verifyRes.json();
+      if (payload.aud !== configuredClientId) {
+        return res.status(401).json({ error: 'Client ID Google tidak cocok' });
+      }
+      if (payload.email_verified !== 'true' && payload.email_verified !== true) {
+        return res.status(401).json({ error: 'Email Google belum terverifikasi' });
+      }
+      email = String(payload.email || '').toLowerCase().trim();
+      name = payload.name || email.split('@')[0];
+      picture = payload.picture || '';
+    } else {
+      // Demo fallback when GOOGLE_CLIENT_ID is not yet configured
+      if (!demoEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(demoEmail).trim())) {
+        return res.status(400).json({ error: 'Masukkan alamat email Gmail yang valid' });
+      }
+      email = String(demoEmail).toLowerCase().trim();
+      name = String(demoName || '').trim() || email.split('@')[0];
+    }
+
+    if (mode === 'staff') {
+      const staffUser = db.findUserByEmail(email);
+      if (!staffUser) {
+        return res.status(403).json({
+          error: `Email ${email} belum terdaftar di akun petugas atau admin. Daftarkan email di Manajemen Petugas terlebih dahulu.`
+        });
+      }
+      return res.json({
+        success: true,
+        isDemo: !isRealGoogle,
+        user: {
+          ...staffUser,
+          picture,
+          authProvider: 'google'
+        }
+      });
+    }
+
+    return res.json({
+      success: true,
+      isDemo: !isRealGoogle,
+      customer: {
+        email,
+        name,
+        picture,
+        authProvider: 'google'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 5. Tickets (Registration, List, Track, Cancel)
 app.post('/api/tickets', (req, res) => {
   try {
-    const { serviceId, customerName, customerPhone } = req.body;
+    const { serviceId, customerName, customerPhone, customerEmail } = req.body;
     if (!serviceId) {
       return res.status(400).json({ error: "Layanan wajib dipilih" });
     }
 
-    const result = db.createTicket({ serviceId, customerName, customerPhone });
+    const result = db.createTicket({ serviceId, customerName, customerPhone, customerEmail });
     broadcastUpdate('ticket_created', result.ticket);
     res.status(201).json(result);
   } catch (err) {
@@ -358,11 +488,208 @@ app.get('/api/monitor', (req, res) => {
   res.json(db.getMonitorState());
 });
 
+// Local QR Code Generator (PNG) & LAN Network Info
+app.get('/api/qr', async (req, res) => {
+  const data = String(req.query.data || req.query.text || '').trim();
+  if (!data) {
+    return res.status(400).json({ error: 'Parameter data wajib diisi' });
+  }
+  const size = Math.min(Math.max(Number(req.query.size) || 220, 100), 600);
+  try {
+    const pngBuffer = await QRCode.toBuffer(data, {
+      type: 'png',
+      width: size,
+      margin: 2,
+      color: { dark: '#0b0d14', light: '#ffffff' }
+    });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(pngBuffer);
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal membuat QR code' });
+  }
+});
+
+app.get('/api/network-info', (req, res) => {
+  const interfaces = os.networkInterfaces();
+  const candidates = [];
+  for (const [name, addrs] of Object.entries(interfaces)) {
+    for (const addr of addrs || []) {
+      // Ignore loopback & APIPA link-local (169.254.x.x) addresses
+      if (addr.family === 'IPv4' && !addr.internal && !addr.address.startsWith('169.254.')) {
+        candidates.push({ name, address: addr.address });
+      }
+    }
+  }
+  // Prioritize Wi-Fi / LAN private IPv4 over VirtualBox / Hyper-V switches
+  candidates.sort((a, b) => {
+    const score = (x) => {
+      const n = x.name.toLowerCase();
+      if (n.includes('vethernet') || n.includes('virtual') || x.address.startsWith('192.168.56.')) return 4;
+      if (n.includes('wi-fi') || n.includes('wifi') || n.includes('wlan')) return 0;
+      if (x.address.startsWith('192.168.') || x.address.startsWith('10.')) return 1;
+      return 2;
+    };
+    return score(a) - score(b);
+  });
+  res.json({
+    port: PORT,
+    primaryIp: candidates[0]?.address || null,
+    addresses: candidates
+  });
+});
+
 // 8. Reports & Analytics
 app.get('/api/reports', (req, res) => {
   const { startDate, endDate } = req.query;
   const report = db.getReportData(startDate, endDate);
   res.json(report);
+});
+
+// --- AI ENGINE ROUTES ---
+app.get('/api/ai/config', (req, res) => {
+  const configured = Boolean(aiEngine.getGeminiApiKey());
+  res.json({
+    configured,
+    mode: configured ? 'gemini' : 'local-ai',
+    autoSmartRouting: Boolean(db.getSettings().autoSmartRouting),
+    smartVoiceStyle: db.getSettings().smartVoiceStyle || 'informatif'
+  });
+});
+
+app.post('/api/ai/config', (req, res) => {
+  try {
+    const { geminiApiKey, autoSmartRouting, smartVoiceStyle } = req.body || {};
+    if (geminiApiKey !== undefined) {
+      if (IS_VERCEL) {
+        return res.status(400).json({ error: 'Di Vercel, isi GEMINI_API_KEY melalui Project Settings > Environment Variables.' });
+      }
+      const cleaned = String(geminiApiKey || '').trim();
+      updateEnvFile({ GEMINI_API_KEY: cleaned });
+      process.env.GEMINI_API_KEY = cleaned;
+    }
+
+    const settingUpdates = {};
+    if (typeof autoSmartRouting === 'boolean') settingUpdates.autoSmartRouting = autoSmartRouting;
+    if (typeof smartVoiceStyle === 'string' && ['standar', 'informatif', 'tegas'].includes(smartVoiceStyle)) {
+      settingUpdates.smartVoiceStyle = smartVoiceStyle;
+    }
+    if (Object.keys(settingUpdates).length > 0) {
+      const updated = db.updateSettings(settingUpdates);
+      broadcastUpdate('settings_updated', updated);
+    }
+
+    const configured = Boolean(aiEngine.getGeminiApiKey());
+    res.json({
+      success: true,
+      configured,
+      mode: configured ? 'gemini' : 'local-ai',
+      message: 'Pengaturan AI disimpan'
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/ai/wait-times', (req, res) => {
+  res.json(aiEngine.getAllWaitPredictions(db.data, db.getTodayDate()));
+});
+
+app.get('/api/ai/routing', (req, res) => {
+  res.json(aiEngine.analyzeSmartRouting(db.data, db.getTodayDate()));
+});
+
+app.post('/api/ai/routing/apply', (req, res) => {
+  try {
+    const { actionType, counterId, serviceId } = req.body || {};
+    const counter = db.getCounterById(counterId);
+    if (!counter) return res.status(404).json({ error: 'Loket tidak ditemukan' });
+
+    if (actionType === 'activate_counter') {
+      db.updateCounter(counterId, { status: 'active' });
+    } else if (actionType === 'assign_service') {
+      if (!serviceId || !db.getServiceById(serviceId)) {
+        return res.status(400).json({ error: 'Layanan tidak valid' });
+      }
+      const nextServices = Array.from(new Set([...(counter.serviceIds || []), serviceId]));
+      db.updateCounter(counterId, { status: 'active', serviceIds: nextServices });
+    } else {
+      return res.status(400).json({ error: 'Tipe aksi routing tidak dikenal' });
+    }
+
+    broadcastUpdate('counters_updated', db.getCounters());
+    res.json({
+      success: true,
+      message: `Alokasi ${counter.name} diperbarui`,
+      routing: aiEngine.analyzeSmartRouting(db.data, db.getTodayDate())
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/ai/routing/auto-balance', (req, res) => {
+  try {
+    const analysis = aiEngine.analyzeSmartRouting(db.data, db.getTodayDate());
+    let appliedCount = 0;
+
+    for (const rec of analysis.recommendations) {
+      const counter = db.getCounterById(rec.counterId);
+      if (!counter) continue;
+      if (rec.actionType === 'activate_counter') {
+        db.updateCounter(counter.id, { status: 'active' });
+        appliedCount++;
+      } else if (rec.actionType === 'assign_service' && !counter.serviceIds.includes(rec.serviceId)) {
+        db.updateCounter(counter.id, {
+          status: 'active',
+          serviceIds: [...counter.serviceIds, rec.serviceId]
+        });
+        appliedCount++;
+      }
+    }
+
+    if (appliedCount > 0) {
+      broadcastUpdate('counters_updated', db.getCounters());
+    }
+
+    res.json({
+      success: true,
+      appliedCount,
+      message: appliedCount > 0
+        ? `${appliedCount} rekomendasi alokasi loket diterapkan`
+        : 'Alokasi loket sudah seimbang',
+      routing: aiEngine.analyzeSmartRouting(db.data, db.getTodayDate())
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/ai/insights', async (req, res) => {
+  try {
+    const { startDate, endDate, includeNarrative } = req.query;
+    const report = aiEngine.analyzeOperationalInsights(db.data, startDate, endDate);
+    if (includeNarrative === '1' && report.hasGeminiKey) {
+      report.executiveSummary = await aiEngine.generateExecutiveSummary(report);
+    }
+    res.json(report);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/ai/assistant', async (req, res) => {
+  try {
+    const { message, ticketCode, serviceId } = req.body || {};
+    const result = await aiEngine.runVirtualAssistant(db.data, db.getTodayDate(), {
+      message,
+      ticketCode,
+      serviceId
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // CSV Export Endpoint

@@ -30,7 +30,11 @@ const App = {
         // Play announcement on monitor view
         if (this.currentView === 'monitor') {
           if (window.audioEngine) {
-            window.audioEngine.announceCall(data.ticket.ticketCode, data.counter ? data.counter.name : 'Loket Pelayanan');
+            window.audioEngine.announceCall(
+              data.ticket.ticketCode,
+              data.counter ? data.counter.name : 'Loket Pelayanan',
+              { isRecall: data.isRecall, serviceName: data.ticket.serviceName }
+            );
           }
         }
       });
@@ -155,6 +159,18 @@ const App = {
     if (logoutBtn) {
       logoutBtn.onclick = () => this.performLogout();
     }
+
+    // Close open modal on backdrop click or Escape key
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('active');
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+      }
+    });
   },
 
   openLoginModal(targetRole = '') {
@@ -162,6 +178,35 @@ const App = {
     if (modal) {
       document.getElementById('login-err-msg').style.display = 'none';
       modal.classList.add('active');
+      if (window.GoogleAuth) {
+        window.GoogleAuth.renderButton('google-login-staff-container', {
+          mode: 'staff',
+          label: 'Masuk petugas dengan Gmail',
+          onSuccess: (data) => this.handleGoogleStaffSuccess(data),
+          onError: (msg) => {
+            const errMsg = document.getElementById('login-err-msg');
+            if (errMsg) {
+              errMsg.textContent = msg;
+              errMsg.style.display = 'block';
+            }
+          }
+        });
+      }
+    }
+  },
+
+  handleGoogleStaffSuccess(data) {
+    if (!data || !data.user) return;
+    this.currentUser = data.user;
+    localStorage.setItem('siantri_user', JSON.stringify(data.user));
+    this.closeLoginModal();
+    this.updateAuthUI();
+    this.showToast(`Masuk sebagai ${data.user.name}`, 'success');
+
+    if (data.user.role === 'admin') {
+      this.switchView('admin');
+    } else {
+      this.switchView('petugas');
     }
   },
 
@@ -192,7 +237,7 @@ const App = {
       localStorage.setItem('siantri_user', JSON.stringify(data.user));
       this.closeLoginModal();
       this.updateAuthUI();
-      this.showToast(`Selamat datang, ${data.user.name}!`, 'success');
+      this.showToast(`Masuk sebagai ${data.user.name}`, 'success');
 
       // Auto redirect to appropriate view
       if (data.user.role === 'admin') {
@@ -209,7 +254,7 @@ const App = {
     this.currentUser = null;
     localStorage.removeItem('siantri_user');
     this.updateAuthUI();
-    this.showToast('Anda telah keluar.', 'info');
+    this.showToast('Sesi berakhir', 'info');
     this.switchView('monitor');
   },
 
@@ -226,10 +271,16 @@ const App = {
       if (authGuest) authGuest.style.display = 'none';
       if (nameEl) nameEl.textContent = user.name;
       if (roleEl) {
-        roleEl.textContent = user.role.toUpperCase();
+        roleEl.textContent = user.role === 'admin' ? 'Admin' : 'Staff';
         roleEl.className = `user-role-badge ${user.role === 'admin' ? 'role-admin' : 'role-staff'}`;
       }
-      if (avatarEl) avatarEl.textContent = user.name.charAt(0);
+      if (avatarEl) {
+        if (user.picture) {
+          avatarEl.innerHTML = `<img src="${user.picture}" alt="${user.name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" />`;
+        } else {
+          avatarEl.textContent = user.name.charAt(0);
+        }
+      }
     } else {
       if (authLogged) authLogged.style.display = 'none';
       if (authGuest) authGuest.style.display = 'flex';
@@ -244,7 +295,7 @@ const App = {
         if (window.audioEngine) {
           window.audioEngine.enableAudio();
           soundBanner.style.display = 'none';
-          this.showToast('Audio pengumuman telah diaktifkan!', 'success');
+          this.showToast('Audio pengumuman aktif', 'success');
         }
       };
     }
@@ -266,6 +317,7 @@ const App = {
       if (window.audioEngine) {
         if (state.settings.voiceSpeed) window.audioEngine.voiceRate = Number(state.settings.voiceSpeed);
         if (state.settings.voicePitch) window.audioEngine.voicePitch = Number(state.settings.voicePitch);
+        if (state.settings.smartVoiceStyle) window.audioEngine.voiceStyle = state.settings.smartVoiceStyle;
         window.audioEngine.chimeEnabled = state.settings.chimeSound !== false;
       }
     }
@@ -283,8 +335,8 @@ const App = {
       if (heroCard) heroCard.classList.add('calling-pulse');
     } else {
       if (heroNumber) heroNumber.textContent = '---';
-      if (heroService) heroService.textContent = 'Menunggu Panggilan Berikutnya';
-      if (heroCounter) heroCounter.textContent = 'LOKET';
+      if (heroService) heroService.textContent = 'Menunggu panggilan berikutnya';
+      if (heroCounter) heroCounter.textContent = 'Loket';
       if (heroCard) heroCard.classList.remove('calling-pulse');
     }
 
@@ -293,7 +345,7 @@ const App = {
     if (historyGrid) {
       const hist = state.history || [];
       if (hist.length === 0) {
-        historyGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); font-size: 0.8rem; padding: 0.5rem;">Belum ada riwayat panggilan</div>`;
+        historyGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); font-size: 13px; padding: 8px;">Belum ada riwayat panggilan</div>`;
       } else {
         historyGrid.innerHTML = hist.slice(0, 4).map(h => `
           <div class="history-chip">
@@ -335,14 +387,13 @@ const App = {
 
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
-    
-    let icon = 'ℹ️';
-    if (type === 'success') icon = '✅';
-    if (type === 'warning') icon = '⚠️';
-    if (type === 'error') icon = '❌';
+
+    const iconName = type === 'success' ? 'checkCircle' : type === 'warning' ? 'alert' : type === 'error' ? 'xCircle' : 'info';
+    const iconColor = type === 'success' ? 'var(--emerald)' : type === 'warning' ? 'var(--amber)' : type === 'error' ? 'var(--rose)' : 'var(--cyan)';
+    const iconHtml = window.uiIcon ? window.uiIcon(iconName, 16) : '';
 
     toast.innerHTML = `
-      <span style="font-size: 1.1rem;">${icon}</span>
+      <span style="color: ${iconColor}; display: inline-flex;">${iconHtml}</span>
       <div style="flex: 1;">${message}</div>
     `;
 

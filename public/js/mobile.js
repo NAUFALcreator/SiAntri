@@ -5,10 +5,12 @@
 const MobileApp = {
   activeTab: 'home',
   myTicket: null,
+  googleCustomer: null,
   services: [],
   deferredPrompt: null,
   pollInterval: null,
   isSubmitting: false,
+  lastAlertAhead: null,
 
   getTodayDate() {
     const now = new Date();
@@ -21,6 +23,7 @@ const MobileApp = {
   async init() {
     this.registerServiceWorker();
     this.restoreMyTicket();
+    this.restoreGoogleCustomer();
     this.bindNavigation();
     this.bindPwaInstall();
     await this.loadServices();
@@ -61,6 +64,21 @@ const MobileApp = {
 
       window.socketManager.on('ticket_created', () => {
         this.refreshMyTicket();
+        this.loadLiveOverview();
+      });
+
+      window.socketManager.on('daily_reset', () => {
+        this.refreshMyTicket();
+        this.loadLiveOverview();
+      });
+
+      window.socketManager.on('factory_reset', () => {
+        this.loadServices();
+        this.refreshMyTicket();
+        this.loadLiveOverview();
+      });
+
+      window.socketManager.on('settings_updated', () => {
         this.loadLiveOverview();
       });
     }
@@ -144,7 +162,69 @@ const MobileApp = {
         this.myTicket = JSON.parse(saved);
         this.updateNavBadge(true);
       }
-    } catch (e) {}
+    } catch (e) { }
+  },
+
+  restoreGoogleCustomer() {
+    try {
+      const saved = localStorage.getItem('siantri_customer_google');
+      if (saved) {
+        this.googleCustomer = JSON.parse(saved);
+      }
+    } catch (e) { }
+    this.updateGoogleProfileUI();
+  },
+
+  updateGoogleProfileUI() {
+    const outBox = document.getElementById('mobile-google-signed-out');
+    const inBox = document.getElementById('mobile-google-signed-in');
+    const nameEl = document.getElementById('mobile-google-name');
+    const emailEl = document.getElementById('mobile-google-email');
+    const avatarEl = document.getElementById('mobile-google-avatar');
+
+    if (this.googleCustomer) {
+      if (outBox) outBox.style.display = 'none';
+      if (inBox) inBox.style.display = 'flex';
+      if (nameEl) nameEl.textContent = this.googleCustomer.name || 'Pelanggan';
+      if (emailEl) emailEl.textContent = this.googleCustomer.email || '';
+      if (avatarEl) {
+        if (this.googleCustomer.picture) {
+          avatarEl.innerHTML = `<img src="${this.googleCustomer.picture}" alt="${this.googleCustomer.name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" />`;
+        } else {
+          avatarEl.textContent = (this.googleCustomer.name || 'P').charAt(0).toUpperCase();
+        }
+      }
+    } else {
+      if (inBox) inBox.style.display = 'none';
+      if (outBox) outBox.style.display = 'block';
+      if (window.GoogleAuth) {
+        window.GoogleAuth.renderButton('google-login-mobile-home', {
+          mode: 'customer',
+          label: 'Masuk dengan Gmail',
+          onSuccess: (data) => this.handleGoogleCustomer(data)
+        });
+      }
+    }
+  },
+
+  handleGoogleCustomer(data) {
+    if (!data || !data.customer) return;
+    this.googleCustomer = data.customer;
+    localStorage.setItem('siantri_customer_google', JSON.stringify(data.customer));
+    this.updateGoogleProfileUI();
+
+    const nameEl = document.getElementById('mobile-input-name');
+    if (nameEl && !nameEl.value.trim()) {
+      nameEl.value = data.customer.name || '';
+    }
+    const modalGoogleBox = document.getElementById('google-login-mobile-modal');
+    if (modalGoogleBox) modalGoogleBox.style.display = 'none';
+  },
+
+  logoutGoogle() {
+    this.googleCustomer = null;
+    localStorage.removeItem('siantri_customer_google');
+    this.updateGoogleProfileUI();
   },
 
   updateNavBadge(hasActive) {
@@ -156,8 +236,13 @@ const MobileApp = {
 
   async loadServices() {
     try {
-      const res = await fetch('/api/services');
-      this.services = await res.json();
+      const [resS, resW] = await Promise.all([
+        fetch('/api/services'),
+        fetch('/api/ai/wait-times', { cache: 'no-store' })
+      ]);
+      this.services = await resS.json();
+      const waitData = resW.ok ? await resW.json() : { services: [] };
+      this.waitPredictions = waitData.services || [];
       this.renderTakeServices();
     } catch (e) {
       console.error("Load services error:", e);
@@ -182,28 +267,38 @@ const MobileApp = {
       if (counterEl) counterEl.textContent = data.currentCall ? data.currentCall.counterName : 'LOKET';
       if (totalEl) totalEl.textContent = data.stats.total;
       if (waitingEl) waitingEl.textContent = data.stats.waiting;
-    } catch (e) {}
+    } catch (e) { }
   },
 
   renderTakeServices() {
     const list = document.getElementById('mobile-services-list');
     if (!list) return;
 
-    list.innerHTML = this.services.filter(s => s.active !== false).map(s => `
-      <div class="mobile-action-card" onclick="MobileApp.openTakeForm('${s.id}')" style="border-left: 5px solid ${s.color || '#4f46e5'};">
-        <div class="mobile-action-icon" style="background: ${s.color || '#4f46e5'}22; color: ${s.color || '#4f46e5'}; font-weight: 800; font-family: monospace;">
+    const arrowSvg = window.uiIcon ? window.uiIcon('arrowRight', 16) : '';
+    const clockSvg = window.uiIcon ? window.uiIcon('clock', 14) : '';
+
+    list.innerHTML = this.services.filter(s => s.active !== false).map(s => {
+      const pred = (this.waitPredictions || []).find(p => p.serviceId === s.id);
+      const waitText = pred
+        ? `Prediksi ~${pred.estimatedWaitMinutes} mnt (${pred.waitingCount} antrean)`
+        : `~${s.avgDuration} mnt`;
+      return `
+      <div class="mobile-action-card" onclick="MobileApp.openTakeForm('${s.id}')" style="border-left: 3px solid ${s.color || 'var(--primary)'};">
+        <div class="mobile-action-icon font-mono" style="color: ${s.color || 'var(--text-main)'}; font-weight: 600;">
           ${s.code}
         </div>
-        <div style="flex: 1;">
-          <h4 style="font-size: 0.95rem; color: #fff; margin-bottom: 2px;">${s.name}</h4>
-          <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.3;">${s.description || 'Pelayanan umum'}</p>
-          <div style="display: flex; gap: 0.75rem; margin-top: 6px; font-size: 0.72rem; color: var(--text-dim);">
-            <span>⏱️ ~${s.avgDuration} mnt</span>
-            <span style="color: var(--cyan);">Pilih Layanan →</span>
+        <div style="flex: 1; min-width: 0;">
+          <div style="font-size: 14px; font-weight: 500; color: var(--text-main); margin-bottom: 2px;">${s.name}</div>
+          <p style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">${s.description || 'Pelayanan umum'}</p>
+          <div style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--text-dim);">
+            <span style="display: inline-flex;">${clockSvg}</span>
+            <span class="font-mono">${waitText}</span>
           </div>
         </div>
+        <span style="color: var(--text-dim); display: inline-flex;">${arrowSvg}</span>
       </div>
-    `).join('');
+    `;
+    }).join('');
   },
 
   openTakeForm(serviceId) {
@@ -217,9 +312,25 @@ const MobileApp = {
 
     const nameEl = document.getElementById('mobile-input-name');
     const phoneEl = document.getElementById('mobile-input-phone');
-    if (nameEl) nameEl.value = '';
+    if (nameEl) nameEl.value = this.googleCustomer?.name || '';
     if (phoneEl) phoneEl.value = '';
-    
+
+    const modalGoogleBox = document.getElementById('google-login-mobile-modal');
+    if (modalGoogleBox) {
+      if (this.googleCustomer) {
+        modalGoogleBox.style.display = 'none';
+      } else {
+        modalGoogleBox.style.display = 'block';
+        if (window.GoogleAuth) {
+          window.GoogleAuth.renderButton('google-login-mobile-modal', {
+            mode: 'customer',
+            label: 'Isi otomatis dengan Gmail',
+            onSuccess: (data) => this.handleGoogleCustomer(data)
+          });
+        }
+      }
+    }
+
     document.getElementById('mobile-take-modal').classList.add('active');
   },
 
@@ -232,6 +343,7 @@ const MobileApp = {
 
     const name = document.getElementById('mobile-input-name').value.trim();
     const phone = document.getElementById('mobile-input-phone').value.trim();
+    const customerEmail = this.googleCustomer ? this.googleCustomer.email : '';
     const submitBtn = document.querySelector('#mobile-take-modal .btn-primary');
 
     this.isSubmitting = true;
@@ -244,7 +356,8 @@ const MobileApp = {
         body: JSON.stringify({
           serviceId: this.selectedService.id,
           customerName: name || 'Pelanggan Mobile',
-          customerPhone: phone
+          customerPhone: phone,
+          customerEmail
         })
       });
 
@@ -281,7 +394,7 @@ const MobileApp = {
       } else {
         this.renderEmptyTicket();
       }
-    } catch (e) {}
+    } catch (e) { }
   },
 
   async refreshMyTicket() {
@@ -313,8 +426,8 @@ const MobileApp = {
 
   checkAlerts(data) {
     const { ticket, waitingAhead } = data;
-    if (ticket.status === 'waiting' && waitingAhead <= 2) {
-      // Vibrate mobile device
+    if (ticket.status === 'waiting' && waitingAhead <= 2 && this.lastAlertAhead !== waitingAhead) {
+      this.lastAlertAhead = waitingAhead;
       if (navigator.vibrate) {
         navigator.vibrate([200, 100, 200]);
       }
@@ -329,7 +442,11 @@ const MobileApp = {
       navigator.vibrate([500, 200, 500, 200, 500]);
     }
     if (window.audioEngine) {
-      window.audioEngine.announceCall(data.ticket.ticketCode, data.counter ? data.counter.name : 'Loket Pelayanan');
+      window.audioEngine.announceCall(
+        data.ticket.ticketCode,
+        data.counter ? data.counter.name : 'Loket Pelayanan',
+        { isRecall: data.isRecall, serviceName: data.ticket.serviceName }
+      );
     }
   },
 
@@ -337,15 +454,16 @@ const MobileApp = {
     const container = document.getElementById('mobile-ticket-container');
     if (!container) return;
 
+    const ticketSvg = window.uiIcon ? window.uiIcon('ticket', 24) : '';
     container.innerHTML = `
-      <div style="text-align: center; padding: 3rem 1rem;">
-        <div style="font-size: 3.5rem; margin-bottom: 0.75rem;">🎫</div>
-        <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 0.4rem;">Belum Ada Tiket Aktif</h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); max-width: 280px; margin: 0 auto 1.5rem auto;">
-          Anda belum mengambil nomor antrean hari ini. Silakan pilih layanan untuk mendaftar.
+      <div style="text-align: center; padding: 40px 16px;">
+        <div style="color: var(--text-dim); margin-bottom: 12px;">${ticketSvg}</div>
+        <h3 style="font-size: 16px; font-weight: 500; color: var(--text-main); margin-bottom: 8px;">Belum ada tiket aktif</h3>
+        <p style="font-size: 13px; color: var(--text-muted); max-width: 280px; margin: 0 auto 20px auto;">
+          Anda belum mengambil nomor antrean hari ini. Pilih layanan untuk mendaftar.
         </p>
         <button class="btn btn-primary" onclick="MobileApp.switchTab('take')">
-          ➕ Ambil Nomor Antrean
+          Ambil nomor antrean
         </button>
       </div>
     `;
@@ -355,92 +473,100 @@ const MobileApp = {
     const container = document.getElementById('mobile-ticket-container');
     if (!container) return;
 
-    const { ticket, waitingAhead, estimatedWaitMinutes } = data;
+    const { ticket, waitingAhead, estimatedWaitMinutes, waitPrediction } = data;
+    const waitRangeSub = waitPrediction?.rangeMinutes
+      ? `${waitPrediction.rangeMinutes.min}-${waitPrediction.rangeMinutes.max} mnt · ${waitPrediction.activeCountersCount} loket`
+      : '';
 
     let statusPill = '';
     let alertBanner = '';
 
+    const bellSvg = window.uiIcon ? window.uiIcon('bell', 18) : '';
+    const shareSvg = window.uiIcon ? window.uiIcon('share', 14) : '';
+
     if (ticket.status === 'waiting') {
-      statusPill = `<span class="badge badge-waiting">⏳ Menunggu</span>`;
+      statusPill = `<span class="badge badge-waiting">Menunggu</span>`;
       if (waitingAhead <= 2) {
         alertBanner = `
           <div class="alert-near-turn">
-            <span style="font-size: 1.5rem;">🔔</span>
+            <span style="color: var(--amber); display: inline-flex; margin-top: 2px;">${bellSvg}</span>
             <div>
-              <strong style="color: #fbbf24; font-size: 0.88rem; display: block;">Giliran Anda Segera Tiba!</strong>
-              <span style="font-size: 0.75rem; color: #fef08a;">Tinggal ${waitingAhead} antrean di depan Anda. Mohon mendekat ke loket.</span>
+              <div style="color: var(--amber); font-size: 13px; font-weight: 500;">Giliran Anda segera tiba</div>
+              <span style="font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px;">Tinggal ${waitingAhead} antrean di depan Anda. Harap mendekat ke loket.</span>
             </div>
           </div>
         `;
       }
     } else if (ticket.status === 'calling') {
-      statusPill = `<span class="badge badge-calling">📢 DIPANGGIL</span>`;
+      statusPill = `<span class="badge badge-calling"><span class="live-dot"></span><span>Dipanggil</span></span>`;
       alertBanner = `
         <div class="alert-called-turn">
-          <div style="font-size: 2rem; margin-bottom: 0.25rem;">🎉</div>
-          <strong style="color: #34d399; font-size: 1.25rem; display: block;">GILIRAN ANDA SEKARANG!</strong>
-          <p style="font-size: 1.05rem; color: #fff; margin: 0.4rem 0;">
-            Segera menuju ke: <strong style="color: #38bdf8; font-size: 1.4rem;">${ticket.counterName || 'Loket Pelayanan'}</strong>
+          <div style="color: var(--emerald); font-size: 15px; font-weight: 500; margin-bottom: 4px;">Giliran Anda sekarang</div>
+          <p style="font-size: 14px; color: var(--text-main); margin: 4px 0;">
+            Menuju ke <strong style="color: var(--emerald); font-weight: 600;">${ticket.counterName || 'Loket pelayanan'}</strong>
           </p>
-          <span style="font-size: 0.8rem; color: #a7f3d0;">Petugas: ${ticket.staffName || 'Petugas'}</span>
+          <span style="font-size: 12px; color: var(--text-muted);">Petugas: ${ticket.staffName || 'Petugas'}</span>
         </div>
       `;
     } else if (ticket.status === 'completed') {
-      statusPill = `<span class="badge badge-completed">✅ Selesai</span>`;
+      statusPill = `<span class="badge badge-completed">Selesai</span>`;
     } else if (ticket.status === 'cancelled') {
-      statusPill = `<span class="badge badge-cancelled">❌ Dibatalkan</span>`;
+      statusPill = `<span class="badge badge-cancelled">Dibatalkan</span>`;
     } else if (ticket.status === 'skipped') {
-      statusPill = `<span class="badge badge-skipped">⏭️ Dilewati</span>`;
+      statusPill = `<span class="badge badge-skipped">Dilewati</span>`;
     }
 
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(window.location.origin + '/mobile.html?ticket=' + ticket.ticketCode)}`;
+    const targetTicketUrl = `${window.location.origin}/mobile.html?ticket=${encodeURIComponent(ticket.ticketCode)}`;
+    const qrUrl = `/api/qr?size=180&data=${encodeURIComponent(targetTicketUrl)}`;
 
     container.innerHTML = `
       <div class="ticket-pass-card">
         <div class="ticket-pass-header">
           <div>
-            <span style="font-size: 0.7rem; color: #818cf8; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">DIGITAL QUEUE PASS</span>
-            <h3 style="font-size: 1.05rem; color: #fff;">${ticket.serviceName}</h3>
+            <span style="font-size: 12px; color: var(--text-dim);">Tiket antrean digital</span>
+            <h3 style="font-size: 15px; font-weight: 500; color: var(--text-main); margin-top: 2px;">${ticket.serviceName}</h3>
           </div>
           <div>${statusPill}</div>
         </div>
 
-        <div style="text-align: center; margin: 0.5rem 0;">
-          <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Nomor Antrean Anda</span>
+        <div style="text-align: center; margin: 8px 0;">
+          <span style="font-size: 12px; color: var(--text-dim);">Nomor antrean</span>
           <div class="ticket-pass-code">${ticket.ticketCode}</div>
-          <span style="font-size: 0.78rem; color: var(--text-muted);">${ticket.customerName || '-'}</span>
+          <span style="font-size: 13px; color: var(--text-muted);">${ticket.customerName || '-'}</span>
         </div>
 
         ${ticket.status === 'waiting' ? `
-          <div class="grid-2" style="margin: 1.25rem 0 0.5rem 0;">
-            <div style="background: rgba(0,0,0,0.3); border-radius: 12px; padding: 0.75rem; text-align: center; border: 1px solid var(--border-color);">
-              <span style="font-size: 0.7rem; color: var(--text-dim); display: block;">Di Depan Anda</span>
-              <strong class="font-mono" style="font-size: 1.6rem; color: var(--amber);">${waitingAhead} Orang</strong>
+          <div class="grid-2" style="margin: 16px 0 8px 0;">
+            <div style="background: var(--bg-deepest); border-radius: var(--radius-md); padding: 12px; text-align: center; border: 1px solid var(--border-color);">
+              <span style="font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px;">Di depan Anda</span>
+              <span class="font-mono" style="font-size: 20px; font-weight: 500; color: var(--amber);">${waitingAhead} orang</span>
             </div>
-            <div style="background: rgba(0,0,0,0.3); border-radius: 12px; padding: 0.75rem; text-align: center; border: 1px solid var(--border-color);">
-              <span style="font-size: 0.7rem; color: var(--text-dim); display: block;">Estimasi Waktu</span>
-              <strong class="font-mono" style="font-size: 1.6rem; color: var(--cyan);">~${estimatedWaitMinutes} Mnt</strong>
+            <div style="background: var(--bg-deepest); border-radius: var(--radius-md); padding: 12px; text-align: center; border: 1px solid var(--border-color);">
+              <span style="font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px;">Prediksi tunggu</span>
+              <span class="font-mono" style="font-size: 20px; font-weight: 500; color: var(--cyan);">~${estimatedWaitMinutes} mnt</span>
+              ${waitRangeSub ? `<span class="font-mono" style="font-size: 11px; color: var(--text-dim); display: block; margin-top: 2px;">${waitRangeSub}</span>` : ''}
             </div>
           </div>
         ` : ''}
 
         ${alertBanner}
 
-        <!-- Barcode / QR Simulation -->
-        <div style="text-align: center; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px dashed rgba(255,255,255,0.15);">
-          <img src="${qrUrl}" alt="QR" style="width: 100px; height: 100px; border-radius: 8px; border: 1px solid var(--border-color);" />
-          <span style="font-size: 0.7rem; color: var(--text-dim); display: block; margin-top: 4px;">Tunjukkan QR ini ke petugas loket saat dipanggil</span>
+        <div style="text-align: center; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border-strong);">
+          <div style="background: #ffffff; padding: 8px; border-radius: var(--radius-md); display: inline-block;">
+            <img src="${qrUrl}" alt="QR" style="width: 96px; height: 96px; display: block;" />
+          </div>
+          <span style="font-size: 12px; color: var(--text-dim); display: block; margin-top: 8px;">Tunjukkan kode QR ke petugas loket saat dipanggil</span>
         </div>
       </div>
 
-      <!-- Actions -->
-      <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-        <button class="btn btn-outline" style="flex: 1; font-size: 0.8rem;" onclick="MobileApp.shareTicket()">
-          📤 Bagikan Tiket
+      <div style="display: flex; gap: 8px; margin-top: 12px;">
+        <button class="btn btn-outline" style="flex: 1;" onclick="MobileApp.shareTicket()">
+          ${shareSvg}
+          <span>Bagikan tiket</span>
         </button>
         ${ticket.status === 'waiting' ? `
-          <button class="btn btn-outline" style="flex: 1; font-size: 0.8rem; color: #fb7185; border-color: rgba(244,63,94,0.3);" onclick="MobileApp.cancelMyTicket()">
-            ❌ Batalkan
+          <button class="btn btn-danger" style="flex: 1;" onclick="MobileApp.cancelMyTicket()">
+            Batalkan tiket
           </button>
         ` : ''}
       </div>
@@ -456,10 +582,10 @@ const MobileApp = {
         title: 'Tiket Antrean SIANTRI',
         text: shareText,
         url: `${window.location.origin}/mobile.html?ticket=${this.myTicket.ticketCode}`
-      }).catch(() => {});
+      }).catch(() => { });
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareText).then(() => {
-        alert('Tautan tiket disalin ke clipboard!');
+        alert('Tautan tiket disalin ke clipboard');
       }).catch(() => {
         prompt('Salin tautan tiket Anda:', shareText);
       });
@@ -500,7 +626,7 @@ const MobileApp = {
         status: ticket.status
       });
       localStorage.setItem('siantri_history', JSON.stringify(filtered.slice(0, 15)));
-    } catch (e) {}
+    } catch (e) { }
   },
 
   renderHistory() {
@@ -514,19 +640,20 @@ const MobileApp = {
         return;
       }
 
+      const arrowSvg = window.uiIcon ? window.uiIcon('arrowRight', 16) : '';
       list.innerHTML = history.map(h => `
         <div class="mobile-action-card" onclick="MobileApp.setAndTrackTicket('${h.ticketCode}'); MobileApp.switchTab('ticket');">
-          <div class="font-mono" style="background: rgba(99, 102, 241, 0.15); color: #818cf8; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem;">
+          <div class="mobile-action-icon font-mono" style="color: var(--text-main); font-weight: 500; font-size: 13px;">
             ${h.ticketCode}
           </div>
-          <div style="flex: 1;">
-            <h4 style="font-size: 0.92rem; color: #fff;">${h.serviceName}</h4>
-            <span style="font-size: 0.75rem; color: var(--text-dim);">${h.date} • ${h.time}</span>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-size: 14px; font-weight: 500; color: var(--text-main);">${h.serviceName}</div>
+            <span class="font-mono" style="font-size: 12px; color: var(--text-dim);">${h.date} · ${h.time}</span>
           </div>
-          <span style="font-size: 0.75rem; color: var(--cyan);">Buka →</span>
+          <span style="color: var(--text-dim); display: inline-flex;">${arrowSvg}</span>
         </div>
       `).join('');
-    } catch (e) {}
+    } catch (e) { }
   }
 };
 

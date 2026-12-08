@@ -9,6 +9,7 @@ class AudioEngine {
     this.voiceRate = 0.95;
     this.voicePitch = 1.0;
     this.chimeEnabled = true;
+    this.voiceStyle = 'informatif';
     this.isAnnouncing = false;
     this.queue = [];
 
@@ -98,15 +99,14 @@ class AudioEngine {
   }
 
   // Convert ticket code & counter name to natural Indonesian spoken sentence
-  // E.g. "A-007" at "Loket 1" -> "Nomor antrean... A... nol, nol, tujuh... silakan menuju... Loket satu."
-  formatSpokenText(ticketCode, counterName) {
+  // Supports styles: 'standar', 'informatif', 'tegas' and recall phrasing
+  formatSpokenText(ticketCode, counterName, options = {}) {
     if (!ticketCode) return "";
 
     const parts = ticketCode.split('-');
     const letter = parts[0] ? parts[0].toUpperCase() : '';
     const digits = parts[1] || '';
 
-    // Convert digits: 0 -> nol, 1 -> satu, etc.
     const digitWords = {
       '0': 'nol',
       '1': 'satu',
@@ -121,16 +121,31 @@ class AudioEngine {
     };
 
     const spokenDigits = digits.split('').map(d => digitWords[d] || d).join(', ');
+    const style = options.voiceStyle || this.voiceStyle || 'informatif';
+    const isRecall = Boolean(options.isRecall);
+    const serviceName = options.serviceName ? String(options.serviceName).replace(/&/g, 'dan') : '';
+
+    if (isRecall) {
+      return `Panggilan ulang. Nomor antrean ${letter}, ${spokenDigits}... silakan segera menuju ${counterName}.`;
+    }
+
+    if (style === 'tegas') {
+      return `Perhatian. Nomor antrean ${letter}, ${spokenDigits}... harap segera menuju ${counterName} sekarang.`;
+    }
+
+    if (style === 'informatif' && serviceName) {
+      return `Nomor antrean ${letter}, ${spokenDigits}... untuk ${serviceName}... silakan menuju ${counterName}.`;
+    }
 
     return `Nomor antrean... ${letter}, ${spokenDigits}... silakan menuju... ${counterName}.`;
   }
 
   // Play full announcement sequence: Chime -> Speech
-  async announceCall(ticketCode, counterName) {
+  async announceCall(ticketCode, counterName, options = {}) {
     if (!('speechSynthesis' in window)) return;
 
     // Push to queue to prevent overlapping speech
-    this.queue.push({ ticketCode, counterName });
+    this.queue.push({ ticketCode, counterName, options });
     if (this.isAnnouncing) return;
 
     this.processQueue();
@@ -150,8 +165,8 @@ class AudioEngine {
       await this.playAirportChime();
 
       // 2. Text to Speech
-      const spokenText = this.formatSpokenText(item.ticketCode, item.counterName);
-      
+      const spokenText = this.formatSpokenText(item.ticketCode, item.counterName, item.options);
+
       const utterance = new SpeechSynthesisUtterance(spokenText);
       utterance.lang = 'id-ID';
       utterance.rate = this.voiceRate || 0.95;

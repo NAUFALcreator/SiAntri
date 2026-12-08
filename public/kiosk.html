@@ -3,40 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mesin Cetak Antrean Mandiri (Kiosk) - SIANTRI</title>
+  <title>Mesin Antrean Mandiri (Kiosk) - SIANTRI</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/print.css">
   <script src="/socket.io/socket.io.js" onerror="void 0"></script>
 </head>
-<body style="background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #0b0f19 80%); min-height: 100vh; display: flex; flex-direction: column;">
+<body style="background: var(--bg-main); min-height: 100vh; display: flex; flex-direction: column;">
 
-  <div style="padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-    <div style="display: flex; align-items: center; gap: 1rem;">
-      <div class="brand-logo" style="width: 48px; height: 48px; font-size: 1.5rem;">S</div>
-      <div>
-        <h1 style="font-size: 1.35rem; color: #fff;">MESIN ANTREAN MANDIRI</h1>
-        <p style="font-size: 0.8rem; color: var(--text-muted);">Silakan pilih layanan untuk mencetak nomor antrean</p>
+  <header class="navbar">
+    <div class="brand-wrapper">
+      <div class="brand-logo">S</div>
+      <div class="brand-text">
+        <h1>Mesin antrean mandiri</h1>
+        <p>Pilih layanan untuk mencetak nomor antrean</p>
       </div>
     </div>
-    <a href="/" class="btn btn-outline" style="font-size: 0.85rem;">
-      ← Kembali ke Portal Utama
+    <a href="/" class="btn btn-outline">
+      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      <span>Portal utama</span>
     </a>
-  </div>
+  </header>
 
-  <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem;">
-    <div class="container" style="max-width: 1000px; width: 100%;">
-      <div style="text-align: center; margin-bottom: 2.5rem;">
-        <h2 style="font-size: 2.5rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">
-          Sentuh Layanan yang Anda Tuju
+  <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;">
+    <div class="container" style="max-width: 1040px; width: 100%; padding: 0;">
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 28px; font-weight: 500; color: var(--text-main); margin-bottom: 8px;">
+          Pilih jenis layanan
         </h2>
-        <p style="font-size: 1.1rem; color: var(--text-muted);">
-          Tiket akan otomatis tercetak beserta estimasi waktu tunggu Anda
+        <p style="font-size: 14px; color: var(--text-muted);">
+          Sentuh salah satu layanan di bawah untuk mendapatkan nomor antrean beserta estimasi waktu tunggu
         </p>
       </div>
 
-      <div id="kiosk-services-grid" class="grid-2">
-        <!-- Dynamically loaded services -->
-      </div>
+      <div id="kiosk-services-grid" class="grid-2"></div>
     </div>
   </main>
 
@@ -45,28 +44,35 @@
     <div class="modal-container">
       <div class="modal-header">
         <div>
-          <h3 id="kiosk-modal-title" class="modal-title">Konfirmasi Ambil Tiket</h3>
-          <span id="kiosk-modal-badge" class="badge" style="background: var(--primary); color: #fff; margin-top: 4px;">Layanan</span>
+          <h3 id="kiosk-modal-title" class="modal-title">Konfirmasi ambil tiket</h3>
+          <span id="kiosk-modal-badge" class="badge font-mono" style="background: var(--bg-raised); color: var(--text-main); border: 1px solid var(--border-color); margin-top: 4px;">Layanan</span>
         </div>
-        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeModal()">✕</button>
+        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-          Isi informasi di bawah untuk personalisasi tiket Anda (opsional, dapat dikosongkan untuk pendaftaran langsung).
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          Isi data di bawah atau masuk dengan Gmail untuk mengisi nama otomatis
         </p>
-        <div class="form-group">
-          <label class="form-label">Nama Pemohon (Opsional):</label>
-          <input type="text" id="kiosk-customer-name" class="form-control" placeholder="Contoh: Budi Santoso" />
+        <div id="google-login-kiosk-container" style="margin-bottom: 16px;"></div>
+        <div id="kiosk-google-status" style="display: none; background: var(--bg-deepest); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 10px 12px; font-size: 12px; color: var(--text-muted); margin-bottom: 16px; justify-content: space-between; align-items: center;">
+          <span id="kiosk-google-email"></span>
+          <button type="button" class="btn btn-outline" style="height: 28px; padding: 0 8px; font-size: 11px;" onclick="KioskModule.clearGoogleCustomer()">Lepas</button>
         </div>
         <div class="form-group">
-          <label class="form-label">Nomor WhatsApp / HP (Opsional untuk pelacakan):</label>
-          <input type="tel" id="kiosk-customer-phone" class="form-control" placeholder="Contoh: 081234567890" />
+          <label class="form-label">Nama pemohon (opsional)</label>
+          <input type="text" id="kiosk-customer-name" class="form-control" placeholder="Budi Santoso" />
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label">Nomor telepon (opsional)</label>
+          <input type="tel" id="kiosk-customer-phone" class="form-control" placeholder="081234567890" />
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="KioskModule.closeModal()">Kembali</button>
         <button type="button" id="btn-confirm-kiosk" class="btn btn-primary btn-lg">
-          🖨️ Cetak Tiket Sekarang
+          Cetak tiket
         </button>
       </div>
     </div>
@@ -74,29 +80,34 @@
 
   <!-- Ticket Receipt Modal -->
   <div id="ticket-receipt-modal" class="modal-overlay">
-    <div class="modal-container" style="max-width: 420px; background: #0f172a;">
+    <div class="modal-container" style="max-width: 420px;">
       <div class="modal-header">
-        <h3 class="modal-title">🎫 Struk Nomor Antrean</h3>
-        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeReceiptModal()">✕</button>
+        <h3 class="modal-title">Struk nomor antrean</h3>
+        <button class="btn btn-icon btn-outline" onclick="KioskModule.closeReceiptModal()" aria-label="Tutup">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <div class="modal-body" style="padding: 1rem;">
+      <div class="modal-body" style="padding: 16px;">
         <div id="ticket-receipt-container"></div>
       </div>
       <div class="modal-footer" style="justify-content: space-between;">
-        <a id="btn-open-tracking" href="/tracking.html" class="btn btn-outline" style="font-size: 0.8rem;">
-          📱 Buka Pelacak HP
+        <a id="btn-open-tracking" href="/tracking.html" class="btn btn-outline">
+          Pantau di HP
         </a>
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 8px;">
           <button type="button" class="btn btn-outline" onclick="KioskModule.closeReceiptModal()">Tutup</button>
           <button type="button" id="btn-print-ticket" class="btn btn-primary">
-            🖨️ Cetak Tiket
+            Cetak
           </button>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="/js/icons.js"></script>
   <script src="/js/socket-client.js"></script>
+  <script src="/js/google-auth.js"></script>
+  <script src="/js/assistant.js"></script>
   <script src="/js/kiosk.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
