@@ -392,10 +392,17 @@ class Database {
         const cloudData = await supabaseAdapter.fetchAll();
         if (cloudData && cloudData.services && cloudData.services.length > 0) {
           console.log("[SIANTRI Supabase] ✅ Terhubung & sinkron dengan cloud database Supabase!");
-          if (cloudData.settings) this.data.settings = cloudData.settings;
+          if (cloudData.settings) {
+            this.data.settings = { ...defaultData.settings, ...this.data.settings, ...cloudData.settings };
+          }
           if (cloudData.services.length) this.data.services = cloudData.services;
           if (cloudData.counters.length) this.data.counters = cloudData.counters;
-          if (cloudData.users.length) this.data.users = cloudData.users;
+          if (cloudData.users.length) {
+            this.data.users = cloudData.users.map(u => {
+              const def = defaultData.users.find(d => d.id === u.id || d.username === u.username);
+              return { ...u, email: u.email || (def ? def.email : '') };
+            });
+          }
           if (cloudData.tickets.length) this.data.tickets = cloudData.tickets;
           if (cloudData.callingHistory.length) this.data.callingHistory = cloudData.callingHistory;
           this.saveData();
