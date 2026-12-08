@@ -1,5 +1,12 @@
 {
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" }
+  ],
   "functions": {
-    "api/index.js": { "maxDuration": 30, "includeFiles": "{database,ai}/**" }
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "{database,ai}/**"
+    }
   }
 }
