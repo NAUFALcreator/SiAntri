@@ -1,143 +1,147 @@
-# 🏛️ SIANTRI - Sistem Antrean Terpadu (Full Stack Development)
+<div align="center">
 
-Aplikasi manajemen sistem antrean terintegrasi modern berbasis web real-time yang dirancang untuk pelayanan publik (PTSP, Dukcapil, Bank, Rumah Sakit, dll.) dengan antarmuka futuristik, audio chime Web Audio API, sintesis suara panggilan berbahasa Indonesia, pendaftaran tiket mandiri, layar monitor TV, panel petugas, analitik grafik, dan pelacak antrean pribadi pelanggan.
+# SIANTRI — Sistem Antrean Terpadu
 
----
+**Platform manajemen antrean publik real-time berbasis Web, PWA, Mobile Native (Flutter), Supabase Cloud, dan AI.**
 
-## 🌟 Fitur Utama Sesuai Spesifikasi
+[![Live Web](https://img.shields.io/badge/Web_Live-si--antri.vercel.app-2563EB?style=for-the-badge&logo=vercel&logoColor=white)](https://si-antri.vercel.app)
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.0.0_(47.4_MB)-34D399?style=for-the-badge&logo=android&logoColor=0B0D14)](https://github.com/NAUFALcreator/SiAntri/releases/latest/download/app-release.apk)
+[![GitHub Release](https://img.shields.io/badge/GitHub_Release-v1.0.0-11141C?style=for-the-badge&logo=github&logoColor=white)](https://github.com/NAUFALcreator/SiAntri/releases/tag/v1.0.0)
 
-1. **Pendaftaran Antrean (Customer Kiosk)**
-   - Pelanggan memilih jenis layanan dengan estimasi durasi dan jumlah antrean menunggu.
-   - Mendapatkan nomor tiket otomatis berurutan sesuai prefix layanan (misal: `A-001`, `B-001`, dll.).
-   - Menampilkan posisi antrean dan estimasi waktu tunggu secara dinamis.
-   - Dialog cetak struk thermal ticket receipt dilengkapi simulasi QR Code pelacakan smartphone.
+[![Node.js](https://img.shields.io/badge/Backend-Express_5_%2B_Socket.IO-1A1E28?style=flat-square&logo=nodedotjs&logoColor=34D399)](server.js)
+[![Flutter](https://img.shields.io/badge/Mobile-Flutter_3.50-1A1E28?style=flat-square&logo=flutter&logoColor=60A5FA)](mobile_flutter/pubspec.yaml)
+[![Supabase](https://img.shields.io/badge/Database-Supabase_PostgreSQL-1A1E28?style=flat-square&logo=supabase&logoColor=34D399)](database/supabase_schema.sql)
+[![Gemini AI](https://img.shields.io/badge/AI_Engine-Local_NLU_%2B_Gemini-1A1E28?style=flat-square&logo=googlegemini&logoColor=60A5FA)](ai/aiEngine.js)
 
-2. **Layanan & Loket (Master Data)**
-   - **Kelola Layanan**: CRUD jenis layanan, kode prefix (A, B, C, dst.), nama layanan, deskripsi, estimasi waktu standar, dan pemilihan warna badge.
-   - **Kelola Loket (Counter)**: CRUD nomor loket, pemetaan multi-layanan yang ditangani loket, status loket, dan penugasan petugas.
-
-3. **Login Petugas/Admin (Autentikasi Multi-Role)**
-   - **Administrator (Superadmin)**: Akses menyeluruh ke semua modul, Master Data Layanan, Master Data Loket, Manajemen Akun Petugas, Laporan & Analitik, dan Pengaturan Sistem.
-   - **Petugas Loket (Staff)**: Terbatas pada pemanggilan nomor antrean sesuai layanan yang ditugaskan pada loketnya.
-   - Dilengkapi **Akses Cepat Demo 1-Klik** untuk mempermudah demonstrasi dan pengujian dosen/penguji.
-
-4. **Panggilan Antrean (Calling Console)**
-   - **📢 Panggil Berikutnya**: Memanggil antrean terdepan yang berstatus *waiting* dan memicu suara panggilan di monitor.
-   - **🔁 Panggil Ulang**: Mengulang panggilan audio dan visual di layar monitor.
-   - **⏭️ Lewati**: Menandai antrean sebagai *skipped* jika pemohon tidak hadir.
-   - **✅ Selesai**: Menyelesaikan proses pelayanan, mencatat durasi pelayanan aktual, dan menghentikan serving timer.
-
-5. **Layar Monitor (Display Board TV)**
-   - Tampilan Fullscreen resolusi tinggi dengan desain dark mode glassmorphism dan kontras tinggi.
-   - **Highlight Nomor yang Sedang Dipanggil**: Kotak highlight hijau menyala (*emerald pulsing glow*), nomor tiket raksasa, dan nama loket tujuan.
-   - **Riwayat Panggilan Terakhir**: Menampilkan 4-6 nomor terakhir yang dipanggil.
-   - **Grid Status Seluruh Loket**: Menampilkan nomor yang sedang dilayani setiap loket secara real-time.
-   - **Audio Chime & Speech Synthesizer**: Suara nada bel bandara (Web Audio API 4-tone chime) dilanjutkan suara Text-to-Speech bahasa Indonesia (*"Nomor antrean A, nol, nol, satu, silakan menuju loket satu"*).
-   - Jam digital dan tanggal real-time, serta teks pengumuman berjalan (*running text marquee*).
-
-6. **Manajemen Harian (Daily Lifecycle)**
-   - Reset nomor antrean otomatis setiap hari saat waktu reset harian tiba (default: `00:00`).
-   - Riwayat transaksi masa lalu tetap tersimpan utuh di database per tanggal (*date-based logging*).
-   - Tombol manual *Reset Antrean Hari Ini* di menu admin.
-
-7. **Laporan & Statistik (Analytics & Reporting)**
-   - Ringkasan KPI: Total antrean, total selesai dilayani, total dilewati, rata-rata waktu tunggu, dan rata-rata waktu pelayanan.
-   - **Grafik Volume Antrean per Jam**: Visualisasi traffic antrean interaktif (08:00 - 16:00).
-   - **Kinerja per Loket**: Perbandingan jumlah pemohon yang dilayani dan kecepatan per loket.
-   - **Distribusi Kategori Layanan**: Breakdown persentase volume tiap jenis layanan.
-   - **Export CSV**: Download data transaksi lengkap siap dibuka di Microsoft Excel dengan format UTF-8 BOM.
-
-8. **Pengaturan Sistem**
-   - Nama instansi / kantor dan alamat kantor.
-   - Teks pengumuman berjalan (*running text* monitor).
-   - Waktu reset harian otomatis (format HH:mm).
-   - Pengaturan kecepatan bicara (*voice speed*) dan nada suara (*pitch*) lengkap dengan tombol uji coba suara.
-   - Tombol Reset Pabrik (*Factory Demo Seed*).
-
-9. **Status Antrean Pribadi (Pelanggan Mobile)**
-   - Cek posisi antrean sendiri cukup dengan memasukkan kode tiket (misal: `A-004`).
-   - Menampilkan jumlah orang di depan dan estimasi waktu giliran tiba.
-   - **Notifikasi Giliran Dekat**: Peringatan visual kuning dan suara bip saat giliran tersisa <= 2 orang.
-   - **Notifikasi Giliran Tiba**: Peringatan hijau berkedip saat nomor dipanggil ke loket.
-   - **Fitur Batalkan Antrean**: Tombol untuk membatalkan tiket jika pemohon batal hadir.
+</div>
 
 ---
 
-## 🚀 Cara Menjalankan Aplikasi
+## 📱 Download Aplikasi Android
 
-### 1. Prasyarat
-- Node.js (v18.0.0 atau lebih baru)
-- npm
+Pilih salah satu cara berikut untuk memakai **SIANTRI Mobile** langsung di smartphone Android Anda:
 
-### 2. Instalasi Dependensi
+### Opsi 1 — Unduh File APK Resmi (Aplikasi Native Flutter)
+
+Aplikasi Android native (`com.siantri.app`) sudah terhubung langsung ke server produksi `https://si-antri.vercel.app` beserta database cloud Supabase, Login Gmail, dan Asisten AI.
+
+| Paket | Versi | Ukuran | Link Unduhan |
+| :--- | :--- | :--- | :--- |
+| **`app-release.apk`** | `v1.0.0` | `47.4 MB` | [**Download APK Langsung**](https://github.com/NAUFALcreator/SiAntri/releases/latest/download/app-release.apk) |
+| **Halaman Release** | `v1.0.0` | — | [**Lihat di GitHub Releases**](https://github.com/NAUFALcreator/SiAntri/releases/tag/v1.0.0) |
+
+<details>
+<summary><strong>Checklist SHA-256 & Panduan Install APK di HP Android (Klik untuk buka)</strong></summary>
+
+**Langkah Pemasangan:**
+1. Buka [**Download `app-release.apk`**](https://github.com/NAUFALcreator/SiAntri/releases/latest/download/app-release.apk) dari browser di HP Android Anda.
+2. Setelah selesai terunduh, ketuk file **`app-release.apk`** dari panel notifikasi atau aplikasi *File Manager / Downloads*.
+3. Jika muncul peringatan keamanan, ketuk **Setelan / Settings** lalu aktifkan **Izinkan dari sumber ini / Install unknown apps**.
+4. Ketuk **Install / Pasang**, lalu buka **SIANTRI Mobile**.
+5. *(Opsional)* Jika ingin mengarahkan aplikasi ke server lokal/LAN lain, ketuk ikon **⚙️ Pengaturan** di pojok kanan atas aplikasi.
+
+**Verifikasi SHA-256 (`app-release.apk`):**
+```text
+6ea60cfdffa1b03ec783e3485f82428e362b2f4cf928f048fa2a9952f7c46846
+```
+
+</details>
+
+### Opsi 2 — Pasang Instan via Browser (PWA, Tanpa File APK)
+
+1. Buka [**`https://si-antri.vercel.app/mobile.html`**](https://si-antri.vercel.app/mobile.html) di browser **Chrome Android** atau **Safari iOS**.
+2. Ketuk banner **Pasang** atau buka menu browser **⋮ → Tambahkan ke layar utama / Install app**.
+
+---
+
+## ✨ Fitur Utama
+
+### Modul Operasional Antrean
+1. **Pendaftaran Antrean (Customer Kiosk & Mobile):** pilih layanan, nomor urut otomatis (`A-001`, `B-001`, dst.), struk cetak, dan QR Code pelacakan.
+2. **Master Data Layanan & Loket:** CRUD jenis layanan, kode prefix, durasi rata-rata, warna aksen, pemetaan multi-layanan per loket, dan penugasan petugas.
+3. **Autentikasi Multi-Role & Login Gmail:** login username/password maupun **Google OAuth 2.0 (Gmail)** untuk **Administrator**, **Petugas Loket**, dan pengisian data otomatis **Pelanggan**, lengkap dengan akses cepat demo 1-klik.
+4. **Konsol Pemanggilan Petugas:** **Panggil Berikutnya**, **Panggil Ulang**, **Lewati**, dan **Selesai** (mencatat durasi aktual pelayanan).
+5. **Layar Monitor TV Fullscreen:** desain dark mode kontras tinggi, highlight nomor dipanggil, riwayat panggilan terakhir, grid status loket, running text, dan audio chime Web Audio API + Text-to-Speech Bahasa Indonesia.
+6. **Manajemen Siklus Harian:** reset antrean harian otomatis sesuai jadwal (default `00:00`) atau manual dari panel Admin, dengan riwayat tetap tersimpan per tanggal.
+7. **Laporan, Statistik & Export CSV:** KPI harian/rentang tanggal, grafik volume per jam, kinerja per loket, distribusi layanan, dan ekspor CSV UTF-8 BOM untuk Excel.
+8. **Pelacakan Antrean Real-Time & Remote Check-In:** cek posisi di depan, status panggilan, getar/suara pengingat saat sisa `<= 2` antrean, dan pembatalan tiket mandiri.
+
+### 4 Fitur AI Terintegrasi (`ai/aiEngine.js`)
+> Seluruh fitur AI berjalan **100% lokal/offline** secara *default* dan dapat ditingkatkan ke **Gemini (`gemini-2.5-flash`)** dengan mengisi `GEMINI_API_KEY`.
+
+| Fitur AI | Deskripsi |
+| :--- | :--- |
+| **Dynamic Wait-Time Prediction** | Memprediksi estimasi tunggu dinamis (termasuk rentang min–maks dan jumlah loket aktif) memakai *EWMA* durasi pelayanan aktual dan simulasi sisa waktu loket paralel. |
+| **Smart Queue Routing** | Mendeteksi antrean *bottleneck*, merekomendasikan pembukaan/pemindahan layanan loket di Dashboard Admin, serta mendukung penyeimbangan otomatis (*auto-balance* & *overflow*). |
+| **Smart Voice & Asisten Virtual** | Gaya pengumuman suara yang dapat dipilih (`informatif`, `standar`, `tegas`) serta widget **Asisten Virtual SIANTRI** untuk cek estimasi, rekomendasi layanan sepi, dan status tiket via chat. |
+| **Operational Pattern Insights** | Menghitung *Health Score* operasional, tingkat kepatuhan SLA (`<= 15` menit), jam sibuk, tingkat pembatalan, anomali loket, dan ringkasan eksekutif otomatis. |
+
+---
+
+## 🌐 Daftar Halaman & Akses
+
+| Modul | URL Produksi | URL Lokal |
+| :--- | :--- | :--- |
+| **Portal Terpadu & Dashboard Admin** | https://si-antri.vercel.app | http://localhost:3000 |
+| **SIANTRI Mobile (PWA)** | https://si-antri.vercel.app/mobile.html | http://localhost:3000/mobile.html |
+| **Layar Monitor TV** | https://si-antri.vercel.app/monitor.html | http://localhost:3000/monitor.html |
+| **Kiosk Tiket Mandiri** | https://si-antri.vercel.app/kiosk.html | http://localhost:3000/kiosk.html |
+| **Pelacak Tiket & QR** | https://si-antri.vercel.app/tracking.html | http://localhost:3000/tracking.html |
+
+### Akun Demo Siap Pakai
+
+| Role | Username | Password | Hak Akses |
+| :--- | :--- | :--- | :--- |
+| **Administrator** | `admin` | `admin123` | Akses penuh dashboard, master data, AI insights, laporan, dan pengaturan |
+| **Petugas Loket 1** | `petugas1` | `petugas123` | Loket 1 — Layanan Kependudukan & KTP |
+| **Petugas Loket 2** | `petugas2` | `petugas123` | Loket 2 — Layanan Kependudukan & CS |
+| **Petugas Loket 3** | `petugas3` | `petugas123` | Loket 3 — Layanan Pajak & Retribusi |
+| **Petugas Loket 4** | `petugas4` | `petugas123` | Loket 4 — Layanan Perizinan OSS |
+
+---
+
+## 🚀 Menjalankan Server Lokal & Build Mobile
+
+### 1. Backend & Web Lokal
 ```bash
 npm install
-```
-
-### 3. Menjalankan Server
-```bash
-npm run dev
-# atau
 npm start
+# atau mode development:
+npm run dev
 ```
 
-Server akan aktif di: **`http://localhost:3000`**
-
----
-
-## ⚡ Integrasi Database Supabase (PostgreSQL Cloud)
-
-Aplikasi telah dilengkapi adapter resmi `@supabase/supabase-js` dengan sinkronisasi dua arah (*bi-directional sync*) dan fallback offline.
-
-### Langkah Menghubungkan ke Supabase:
-1. Buat project baru di [supabase.com](https://supabase.com).
-2. Masuk ke **SQL Editor** di dashboard Supabase Anda, lalu salin dan jalankan seluruh isi file:
-   [`database/supabase_schema.sql`](file:///c:/Users/user/Downloads/tugas%20apk%20%28siantri%29/tugas-fsd/database/supabase_schema.sql)
-3. Buka **Project Settings -> API** di Supabase untuk mendapatkan:
-   - **Project URL** (contoh: `https://xyzcompany.supabase.co`)
-   - **Project API Key** (`anon` public atau `service_role`)
-4. Masukkan kredensial tersebut ke file [`.env`](file:///c:/Users/user/Downloads/tugas%20apk%20%28siantri%29/tugas-fsd/.env):
-   ```env
-   PORT=3000
-   SUPABASE_URL=https://your-project-id.supabase.co
-   SUPABASE_KEY=your-supabase-api-key
-   ```
-   *Atau Anda juga dapat mengisi langsung dari **Dashboard Admin -> Pengaturan Sistem -> Database Supabase** melalui browser, lalu klik "Simpan & Sinkronkan" tanpa perlu membuka file!*
-5. Klik **"Uji Koneksi"** di dashboard admin untuk memastikan status terhubung `✅ Terhubung ke Supabase`.
-
----
-
-## 🌐 Daftar Halaman & URL
-
-| Halaman | URL | Keterangan |
-| :--- | :--- | :--- |
-| **📱 SIANTRI Mobile (PWA App)** | `http://localhost:3000/mobile.html` | Aplikasi smartphone lengkap: ambil tiket, digital pass, notifikasi getar & suara, riwayat |
-| **Portal Terpadu (SPA All-in-One)** | `http://localhost:3000` | Halaman utama dengan navigasi tab antar view & demo role switcher |
-| **Layar Monitor TV (Fullscreen)** | `http://localhost:3000/monitor.html` | Tampilan ruang tunggu TV untuk audio & nomor panggilan |
-| **Kiosk Tiket Mandiri** | `http://localhost:3000/kiosk.html` | Layar sentuh touchscreen untuk ambil tiket |
-| **Pelacak HP Pelanggan** | `http://localhost:3000/tracking.html` | Tampilan mobile untuk scan QR atau cek tiket |
-
-> 📱 **Cara Buka di HP Nyata:** Sambungkan HP Anda ke Wi-Fi yang sama dengan laptop/PC ini, lalu buka alamat IP lokal Anda: `http://10.60.240.83:3000/mobile.html` atau klik tombol **"📱 Buka di HP"** di navigasi atas aplikasi untuk menampilkan QR Code!
-
----
-
-## 🔑 Akun Demo Siap Pakai
-
-| Role | Username | Password | Deskripsi Tugas |
-| :--- | :--- | :--- | :--- |
-| **Superadmin** | `admin` | `admin123` | Akses penuh dashboard, master data, laporan, settings |
-| **Petugas Loket 1** | `petugas1` | `petugas123` | Loket 1 - Layanan Kependudukan & KTP |
-| **Petugas Loket 2** | `petugas2` | `petugas123` | Loket 2 - Layanan Kependudukan & CS |
-| **Petugas Loket 3** | `petugas3` | `petugas123` | Loket 3 - Layanan Pajak & Retribusi |
-| **Petugas Loket 4** | `petugas4` | `petugas123` | Loket 4 - Layanan Perizinan OSS |
-
-*(Tersedia tombol login 1-klik di modal login untuk memudahkan pengujian).*
-
----
-
-## 🧪 Pengujian Otomatis (E2E Test)
-Untuk memvalidasi seluruh 9 fitur spesifikasi di atas:
-```bash
-node test_e2e.js
+### 2. Integrasi Cloud & API (`.env` / Dashboard Admin)
+Buat file `.env` (atau atur langsung dari **Dashboard admin → Pengaturan sistem**):
+```env
+PORT=3000
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_KEY=your-supabase-publishable-or-anon-key
+GEMINI_API_KEY=your-gemini-api-key
+GOOGLE_CLIENT_ID=your-google-oauth-web-client-id.apps.googleusercontent.com
 ```
-*Hasil: 15/15 Pengujian Berhasil (100% SUKSES).*
+Jalankan skema tabel PostgreSQL di Supabase SQL Editor menggunakan [database/supabase_schema.sql](database/supabase_schema.sql).
+
+### 3. Build Aplikasi Flutter (`mobile_flutter/`)
+Panduan lengkap penandatanganan keystore dan rilis Play Store (`.aab`) tersedia di [mobile_flutter/RELEASE_GUIDE.md](mobile_flutter/RELEASE_GUIDE.md).
+```powershell
+cd mobile_flutter
+flutter pub get
+flutter test
+flutter build apk --release --dart-define=SIANTRI_API_URL=https://si-antri.vercel.app
+```
+
+---
+
+## 🧪 Pengujian Otomatis
+
+- **Backend & Alur Antrean E2E:**
+  ```bash
+  node test_e2e.js
+  ```
+  *Hasil: `15/15 PENGUJIAN BERHASIL (100% SUKSES)`*
+- **Aplikasi Mobile Flutter (`mobile_flutter/`):**
+  ```powershell
+  flutter analyze
+  flutter test
+  ```
+  *Hasil: `No issues found!` & `4/4 All tests passed!`*
